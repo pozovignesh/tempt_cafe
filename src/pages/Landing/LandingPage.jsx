@@ -166,7 +166,7 @@ export const LandingPage = ({ onSignIn }) => {
       <header className="ap-nav-wrap">
         <div className="ap-nav">
           <a href="#top" className="ap-nav__brand">
-            <img src="./logo.png" alt="TemptPOS" className="ap-nav__logo" />
+            <img src="./temptlogo.JPG" alt="TemptPOS" className="ap-nav__logo" />
             <span>TemptPOS</span>
           </a>
 
@@ -415,7 +415,7 @@ export const LandingPage = ({ onSignIn }) => {
         <div className="ap-footer__top">
           <div className="ap-footer__brand-col">
             <div className="ap-footer__brand">
-              <img src="./logo.png" alt="TemptPOS" className="ap-footer__logo" />
+              <img src="./temptlogo.JPG" alt="TemptPOS" className="ap-footer__logo" />
               <span>TemptPOS</span>
             </div>
             <p className="ap-footer__tagline">

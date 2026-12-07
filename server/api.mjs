@@ -344,7 +344,7 @@ export async function handleApi(req, res) {
         businessType: String(body.businessType || 'Cafe & Restaurant').trim(),
         phone: String(body.phone || '').trim(),
         address: String(body.address || '').trim(),
-        logo: body.logo ? String(body.logo) : './logo.png',
+        logo: body.logo ? String(body.logo) : './temptlogo.JPG',
         active: body.active !== false,
       });
       sendJson(res, 200, { company: saved });

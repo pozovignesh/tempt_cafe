@@ -7,7 +7,7 @@ import { syncStatusLabel } from '../../js/services/syncEngine.js';
 export const MobileTopbar = ({ shopName, activeLabel, showKotPill, activeKotCount, syncStatus, onOpenMenu, onOpenKot, }) => (<header className="mobile-topbar">
     <div className="mobile-topbar__brand">
       <Button size="small" icon={<MenuOutlined />} aria-label="Open menu" onClick={onOpenMenu}/>
-      <img src="./logo.png" alt={shopName} className="mobile-topbar__logo"/>
+      <img src="./temptlogo.JPG" alt={shopName} className="mobile-topbar__logo"/>
       <span>{activeLabel}</span>
       {showKotPill && activeKotCount > 0 && (<button type="button" className="mobile-kot-pill" onClick={onOpenKot}>
           KOT {activeKotCount}

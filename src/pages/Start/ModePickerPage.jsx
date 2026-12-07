@@ -26,7 +26,7 @@ export const ModePickerPage = ({ user, onSelectMode, onLogout }) => (
   <div className="mono-shell">
     <header className="mono-nav">
       <div className="mono-brand">
-        <img src="./logo.png" alt="TemptPOS" className="mono-brand__logo" />
+        <img src="./temptlogo.JPG" alt="TemptPOS" className="mono-brand__logo" />
         <div>
           <div className="mono-brand__name">TemptPOS</div>
           <div className="mono-brand__tag">

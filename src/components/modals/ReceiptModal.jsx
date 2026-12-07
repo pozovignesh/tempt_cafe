@@ -91,7 +91,7 @@ export const ReceiptModal = ({ order, settings, onClose }) => {
         <div id="printable-receipt" className={`thermal-receipt ${widthClass}`}>
           {/* Brand & Shop Info */}
           <div className="thermal-receipt__center">
-            <img src="./logo.png" alt={settings.shopName} className="thermal-receipt__logo"/>
+            <img src="./temptlogo.JPG" alt={settings.shopName} className="thermal-receipt__logo"/>
             <div className="thermal-receipt__shop">{settings.shopName}</div>
             {settings.tagline && <div className="thermal-receipt__sub">{settings.tagline}</div>}
             {settings.address && <div className="thermal-receipt__sub">{settings.address}</div>}

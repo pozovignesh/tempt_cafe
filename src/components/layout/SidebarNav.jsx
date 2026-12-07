@@ -9,7 +9,7 @@ export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, cu
     <div className="app-sidebar__top">
       <div className="app-brand">
         <div className="app-brand__left">
-          <img src="./logo.png" alt={shopName} className="app-brand__logo"/>
+          <img src="./temptlogo.JPG" alt={shopName} className="app-brand__logo"/>
           {!collapsed && (<div className="app-brand__text">
               <span className="app-brand__name">{shopName}</span>
               <span className="app-brand__sub">POS Terminal</span>

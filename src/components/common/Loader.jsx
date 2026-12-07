@@ -22,7 +22,7 @@ export const Loader = ({ variant = 'page', label = 'Loading...' }) => {
         <span className="pos-loader__ripple pos-loader__ripple--2" aria-hidden="true" />
         <span className="pos-loader__sweep" aria-hidden="true" />
         <div className="pos-loader__logo-wrap">
-          <img src="./logo.png" alt="TemptCafe" className="pos-loader__logo" />
+          <img src="./temptlogo.JPG" alt="TemptCafe" className="pos-loader__logo" />
         </div>
       </div>
     </div>

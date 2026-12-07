@@ -236,7 +236,7 @@ export async function listCompanies() {
     businessType: r.business_type,
     phone: r.phone || '',
     address: r.address || '',
-    logo: r.logo || './logo.png',
+    logo: r.logo || './temptlogo.JPG',
     active: Boolean(r.active),
     createdAt: r.created_at,
   }));
@@ -473,7 +473,7 @@ export async function seedIfEmpty() {
         'Cafe & Restaurant',
         s.phone || '',
         s.address || '',
-        s.shopLogo || './logo.png',
+        s.shopLogo || './temptlogo.JPG',
         new Date().toISOString(),
       ],
     });

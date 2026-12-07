@@ -63,7 +63,7 @@ export const LoginPage = ({ shopName = 'TemptCafe', onBack }) => {
               <ArrowLeftOutlined /> Home
             </button>
           )}
-          <img src="./logo.png" alt={shopName} className="login-left__logo" />
+          <img src="./temptlogo.JPG" alt={shopName} className="login-left__logo" />
           <h1 className="login-left__title">Sign In</h1>
 
           <div className="login-role-dots" aria-label="Quick fill role">
@@ -142,7 +142,7 @@ export const LoginPage = ({ shopName = 'TemptCafe', onBack }) => {
           </button>
 
           <div className="login-download-card">
-            <img src="./logo.png" alt="TemptCafe" className="login-download-card__logo" />
+            <img src="./temptlogo.JPG" alt="TemptCafe" className="login-download-card__logo" />
             <div className="login-download-card__body">
               <div className="login-download-card__title">Get the Android App</div>
               <div className="login-download-card__sub">Install on your phone &amp; bill anywhere.</div>
