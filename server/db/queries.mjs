@@ -480,6 +480,26 @@ export async function seedIfEmpty() {
   }
 }
 
+/* ------------------------------ maintenance ----------------------------- */
+
+const MAINTENANCE_TABLES = [
+  'users', 'settings', 'categories', 'menu_items', 'orders',
+  'held_orders', 'kot_tickets', 'companies', 'schema_migrations',
+];
+
+export async function getDatabaseStatus() {
+  const counts = {};
+  for (const t of MAINTENANCE_TABLES) {
+    try {
+      counts[t] = Number((await firstRow(`SELECT COUNT(*) AS cnt FROM ${t}`))?.cnt ?? 0);
+    } catch {
+      counts[t] = null;
+    }
+  }
+  const migrations = await allRows('SELECT id, name, applied_at FROM schema_migrations ORDER BY id');
+  return { tables: counts, migrations };
+}
+
 export async function resetDatabaseToDemo() {
   await saveSettingsRow(readMockJson('shopSettings.json', {}));
   await replaceCategories(readMockJson('categories.json', []));

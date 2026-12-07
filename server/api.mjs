@@ -6,6 +6,7 @@ import {
   deleteCompany,
   deleteUserRow,
   getBootstrapData,
+  getDatabaseStatus,
   getSalesSummary,
   getUserById,
   getUserByPin,
@@ -208,6 +209,15 @@ export async function handleApi(req, res) {
 
     if (req.method === 'GET' && pathname === '/api/bootstrap') {
       sendJson(res, 200, await getBootstrapData());
+      return true;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/db/status') {
+      if (currentUser.role !== 'owner') {
+        sendJson(res, 403, { error: 'Owner permission required' });
+        return true;
+      }
+      sendJson(res, 200, await getDatabaseStatus());
       return true;
     }
 

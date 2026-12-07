@@ -10,7 +10,15 @@
     "client": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "android:sync": "npm run build && cap sync android"
+    "android:sync": "npm run build && cap sync android",
+    "db:migrate": "node scripts/db.mjs migrate",
+    "db:status": "node scripts/db.mjs status",
+    "db:backup": "node scripts/db.mjs backup",
+    "db:integrity": "node scripts/db.mjs integrity",
+    "db:vacuum": "node scripts/db.mjs vacuum",
+    "db:prune": "node scripts/db.mjs prune",
+    "db:seed": "node scripts/db.mjs seed",
+    "db:reset": "node scripts/db.mjs reset"
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",
