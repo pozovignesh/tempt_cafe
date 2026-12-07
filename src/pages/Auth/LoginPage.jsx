@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Form, Input } from 'antd';
-import { ArrowLeftOutlined, CrownOutlined, KeyOutlined, LockOutlined, ShopOutlined, SnippetsOutlined, UserOutlined } from '@ant-design/icons';
+import { AndroidOutlined, ArrowLeftOutlined, CrownOutlined, DownloadOutlined, KeyOutlined, LockOutlined, ShopOutlined, SnippetsOutlined, UserOutlined } from '@ant-design/icons';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const QUICK_ROLES = [
@@ -140,6 +140,22 @@ export const LoginPage = ({ shopName = 'TemptCafe', onBack }) => {
           <button type="button" className="login-right__outline-btn" onClick={toggleMode}>
             {mode === 'password' ? 'USE QUICK PIN' : 'USE PASSWORD'}
           </button>
+
+          <div className="login-download-card">
+            <img src="./logo.png" alt="TemptCafe" className="login-download-card__logo" />
+            <div className="login-download-card__body">
+              <div className="login-download-card__title">Get the Android App</div>
+              <div className="login-download-card__sub">Install on your phone &amp; bill anywhere.</div>
+              <a
+                className="login-download-card__btn"
+                href="https://github.com/pozovignesh/tempt_cafe/releases/latest/download/app-debug.apk"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <DownloadOutlined /> Download APK
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
