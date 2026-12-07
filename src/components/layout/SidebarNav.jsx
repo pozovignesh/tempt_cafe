@@ -3,8 +3,9 @@ import { Tooltip } from 'antd';
 import { LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined, UserOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../js/utils/billing.js';
 import { THEME_PRESETS } from '../../js/utils/themes.js';
+import { syncStatusLabel } from '../../js/services/syncEngine.js';
 /** Collapsible POS sidebar body reused in both desktop rail and mobile drawer. */
-export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, currencySymbol, navItems, activeTab, activeKotCount, activePresetId, todayStats, collapsed, isDrawer = false, onSelectTab, onToggleCollapse, onApplyPreset, onSwitchCompany, onLogout, }) => (<>
+export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, currencySymbol, navItems, activeTab, activeKotCount, activePresetId, todayStats, syncStatus, collapsed, isDrawer = false, onSelectTab, onToggleCollapse, onApplyPreset, onSwitchMode, onLogout, }) => (<>
     <div className="app-sidebar__top">
       <div className="app-brand">
         <div className="app-brand__left">
@@ -59,6 +60,11 @@ export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, cu
             </div>
           </div>
 
+          <div className={`sidebar-sync sidebar-sync--${syncStatus && syncStatus.online && syncStatus.state !== 'offline' ? 'ok' : 'warn'}`} title={syncStatus?.error || syncStatusLabel(syncStatus)}>
+            <span className="sidebar-sync__dot"/>
+            <span className="sidebar-sync__text">{syncStatusLabel(syncStatus)}</span>
+          </div>
+
           <div className="today-pill">
             <span className="today-pill__label">Today&apos;s Sales</span>
             <span className="today-pill__val">
@@ -77,9 +83,9 @@ export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, cu
                 <span className="sidebar-profile__sub">{userRole ? userRole.toUpperCase() : 'POS'}</span>
               </span>
             </button>
-            {onSwitchCompany && (
-              <Tooltip title="Switch Company">
-                <button type="button" aria-label="Switch company" className="sidebar-profile__logout" onClick={onSwitchCompany}>
+            {onSwitchMode && (
+              <Tooltip title="Switch Counter">
+                <button type="button" aria-label="Switch counter" className="sidebar-profile__logout" onClick={onSwitchMode}>
                   <SwapOutlined />
                 </button>
               </Tooltip>

@@ -11,11 +11,11 @@ export const BackupRestoreCard = ({ fileInputRef, restoring = false, dbStatus = 
     </Space>}>
     <Space direction="vertical" className="w-full" size={12}>
       <Typography.Text type="secondary" className="owner-gate__desc">
-        All bills, menu items, and staff accounts are stored in SQLite (<code>data/temptcafe.db</code>) with local fallback cache.
+        All bills, menu items and staff accounts live in one SQLite file — <code>data/temptcafe.db</code>. Bills taken offline sync automatically.
       </Typography.Text>
 
       <Button block icon={<CloudSyncOutlined />} loading={dbStatus === 'syncing'} onClick={onSyncDb}>
-        Sync with SQLite Database
+        Sync with Database
       </Button>
 
       <Button block type="primary" icon={<DownloadOutlined />} onClick={onExportBackup}>

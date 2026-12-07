@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, Drawer, theme, message } from 'antd';
-import { AppstoreOutlined, BarChartOutlined, FileTextOutlined, SettingOutlined, ShopOutlined, SnippetsOutlined, } from '@ant-design/icons';
+import { AppstoreOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, SettingOutlined, ShopOutlined, SnippetsOutlined, } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { PosProvider, usePos } from './context/PosContext.jsx';
@@ -9,8 +9,7 @@ import { Loader } from './components/common/Loader.jsx';
 import { KotNoticeListener } from './components/layout/KotNoticeListener.jsx';
 import { MobileTopbar } from './components/layout/MobileTopbar.jsx';
 import { SidebarNav } from './components/layout/SidebarNav.jsx';
-import { LandingPage } from './pages/Landing/LandingPage.jsx';
-import { CompaniesPage } from './pages/Companies/CompaniesPage.jsx';
+import { ModePickerPage } from './pages/Start/ModePickerPage.jsx';
 import { LoginPage } from './pages/Auth/LoginPage.jsx';
 import { PosPage } from './pages/Pos/PosPage.jsx';
 import { KotPage } from './pages/Kot/KotPage.jsx';
@@ -18,40 +17,52 @@ import { OrdersPage } from './pages/Orders/OrdersPage.jsx';
 import { MenuPage } from './pages/Menu/MenuPage.jsx';
 import { ReportsPage } from './pages/Reports/ReportsPage.jsx';
 import { SettingsPage } from './pages/Settings/SettingsPage.jsx';
+import { SalesDashboardPage } from './pages/Dashboard/SalesDashboardPage.jsx';
 import { deriveThemeCssVars, resolveThemeConfig } from './js/utils/themes.js';
 const NAV_ITEMS = [
     { key: 'pos', path: '/pos', label: 'POS Billing', icon: <ShopOutlined />, roles: ['owner', 'cashier'] },
     { key: 'kot', path: '/kot', label: 'Kitchen KOT', icon: <SnippetsOutlined />, roles: ['owner', 'cashier', 'kitchen'] },
     { key: 'orders', path: '/orders', label: 'Order History', icon: <FileTextOutlined />, roles: ['owner', 'cashier'] },
+    { key: 'dashboard', path: '/dashboard', label: 'Dashboard', icon: <DashboardOutlined />, roles: ['owner'] },
     { key: 'menu', path: '/products', label: 'Products', icon: <AppstoreOutlined />, roles: ['owner'] },
     { key: 'reports', path: '/reports', label: 'Sales Reports', icon: <BarChartOutlined />, roles: ['owner'] },
     { key: 'settings', path: '/settings', label: 'Settings', icon: <SettingOutlined />, roles: ['owner'] },
 ];
-const ACTIVE_COMPANY_KEY = 'temptcafe_active_company_v1';
+const ACTIVE_MODE_KEY = 'temptcafe_mode_v1';
+const KOT_MODE_KEYS = ['kot', 'orders'];
 const AppShell = () => {
     const { user, checkingAuth, logout } = useAuth();
-    const { settings, updateSettings, orders, kotTickets, lastKotNotice } = usePos();
+    const { settings, updateSettings, orders, kotTickets, lastKotNotice, syncStatus } = usePos();
     const location = useLocation();
     const navigate = useNavigate();
-    const [activeCompany, setActiveCompany] = useState(() => {
+    const [activeMode, setActiveMode] = useState(() => {
         try {
-            const raw = sessionStorage.getItem(ACTIVE_COMPANY_KEY);
-            return raw ? JSON.parse(raw) : null;
+            return sessionStorage.getItem(ACTIVE_MODE_KEY);
         }
         catch {
             return null;
         }
     });
     const visibleNavItems = useMemo(() => {
+        if (activeMode === 'kot') {
+            return NAV_ITEMS.filter((item) => KOT_MODE_KEYS.includes(item.key));
+        }
+        if (activeMode === 'billing') {
+            return NAV_ITEMS;
+        }
         const userRole = user?.role || 'cashier';
         return NAV_ITEMS.filter((item) => item.roles.includes(userRole));
-    }, [user?.role]);
+    }, [activeMode, user?.role]);
     const defaultRoute = useMemo(() => {
         const params = new URLSearchParams(location.search);
         if (params.get('view') === 'kds')
             return '/kot';
+        if (activeMode === 'kot')
+            return '/kot';
+        if (activeMode === 'billing')
+            return '/pos';
         return user?.role === 'kitchen' ? '/kot' : '/pos';
-    }, [location.search, user?.role]);
+    }, [location.search, user?.role, activeMode]);
     const activeTab = useMemo(() => {
         const matched = visibleNavItems.find((item) => item.path === location.pathname);
         return matched?.key || visibleNavItems[0]?.key || 'pos';
@@ -140,39 +151,31 @@ const AppShell = () => {
         }
         setMobileNavOpen(false);
     };
-    const handleSelectCompany = (company) => {
-        setActiveCompany(company);
+    const handleSelectMode = (mode) => {
+        setActiveMode(mode);
         try {
-            sessionStorage.setItem(ACTIVE_COMPANY_KEY, JSON.stringify(company));
+            sessionStorage.setItem(ACTIVE_MODE_KEY, mode);
         }
         catch {
             // Ignore storage error
         }
-        if (company?.name && company.name !== settings.shopName && user?.role === 'owner') {
-            updateSettings({
-                ...settings,
-                shopName: company.name,
-                ...(company.phone ? { phone: company.phone } : {}),
-                ...(company.address ? { address: company.address } : {}),
-            });
-        }
-        navigate(user?.role === 'kitchen' ? '/kot' : '/pos', { replace: true });
+        navigate(mode === 'kot' ? '/kot' : '/pos', { replace: true });
     };
-    const handleSwitchCompany = () => {
-        setActiveCompany(null);
+    const handleSwitchMode = () => {
+        setActiveMode(null);
         try {
-            sessionStorage.removeItem(ACTIVE_COMPANY_KEY);
+            sessionStorage.removeItem(ACTIVE_MODE_KEY);
         }
         catch {
             // Ignore storage error
         }
         setMobileNavOpen(false);
-        navigate('/companies', { replace: true });
+        navigate('/mode', { replace: true });
     };
     const handleLogout = () => {
-        setActiveCompany(null);
+        setActiveMode(null);
         try {
-            sessionStorage.removeItem(ACTIVE_COMPANY_KEY);
+            sessionStorage.removeItem(ACTIVE_MODE_KEY);
         }
         catch {
             // Ignore storage error
@@ -186,17 +189,18 @@ const AppShell = () => {
         shopName: settings.shopName,
         userName: user?.name,
         userRole: user?.role,
-        canAccessSettings: user?.role === 'owner',
+        canAccessSettings: visibleNavItems.some((item) => item.key === 'settings'),
         currencySymbol: settings.currencySymbol,
         navItems: visibleNavItems,
         activeTab,
         activeKotCount,
         activePresetId: resolvedTheme.presetId,
         todayStats,
+        syncStatus,
         onSelectTab: handleSelectTab,
         onToggleCollapse: toggleSidebarCollapse,
         onApplyPreset: applyQuickPreset,
-        onSwitchCompany: handleSwitchCompany,
+        onSwitchMode: handleSwitchMode,
         onLogout: handleLogout,
     };
     const canAccess = (key) => visibleNavItems.some((item) => item.key === key);
@@ -211,20 +215,20 @@ const AppShell = () => {
         return (<ConfigProvider theme={antdTheme}>
         <AntdApp>
           <Routes>
-            <Route path="/" element={<LandingPage onSignIn={() => navigate('/login')}/>}/>
-            <Route path="/login" element={<LoginPage shopName={settings.shopName} onBack={() => navigate('/')}/>}/>
-            <Route path="*" element={<Navigate to="/" replace/>}/>
+            <Route path="/" element={<Navigate to="/login" replace/>}/>
+            <Route path="/login" element={<LoginPage shopName={settings.shopName}/>}/>
+            <Route path="*" element={<Navigate to="/login" replace/>}/>
           </Routes>
         </AntdApp>
       </ConfigProvider>);
     }
     const isKdsDirect = new URLSearchParams(location.search).get('view') === 'kds';
-    if (!activeCompany && !isKdsDirect) {
+    if (!activeMode && !isKdsDirect) {
         return (<ConfigProvider theme={antdTheme}>
         <AntdApp>
           <Routes>
-            <Route path="/companies" element={<CompaniesPage user={user} defaultShopName={settings.shopName} onSelectCompany={handleSelectCompany} onLogout={handleLogout}/>}/>
-            <Route path="*" element={<Navigate to="/companies" replace/>}/>
+            <Route path="/mode" element={<ModePickerPage user={user} onSelectMode={handleSelectMode} onLogout={handleLogout}/>}/>
+            <Route path="*" element={<Navigate to="/mode" replace/>}/>
           </Routes>
         </AntdApp>
       </ConfigProvider>);
@@ -238,16 +242,17 @@ const AppShell = () => {
           </aside>
 
           <div className="app-content">
-            <MobileTopbar shopName={settings.shopName} activeLabel={activeLabel} showKotPill={activeTab !== 'kot'} activeKotCount={activeKotCount} onOpenMenu={() => setMobileNavOpen(true)} onOpenKot={() => navigate('/kot')}/>
+            <MobileTopbar shopName={settings.shopName} activeLabel={activeLabel} showKotPill={activeTab !== 'kot'} activeKotCount={activeKotCount} syncStatus={syncStatus} onOpenMenu={() => setMobileNavOpen(true)} onOpenKot={() => navigate('/kot')}/>
 
             <main className="app-main">
               <Routes>
-                <Route path="/companies" element={<CompaniesPage user={user} defaultShopName={settings.shopName} onSelectCompany={handleSelectCompany} onLogout={handleLogout}/>}/>
+                <Route path="/mode" element={<ModePickerPage user={user} onSelectMode={handleSelectMode} onLogout={handleLogout}/>}/>
                 <Route path="/login" element={<Navigate to={defaultRoute} replace/>}/>
                 <Route path="/" element={<Navigate to={defaultRoute} replace/>}/>
                 <Route path="/pos" element={canAccess('pos') ? <PosPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="/kot" element={canAccess('kot') ? <KotPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="/orders" element={canAccess('orders') ? <OrdersPage /> : <Navigate to={defaultRoute} replace/>}/>
+                <Route path="/dashboard" element={canAccess('dashboard') ? <SalesDashboardPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="/products" element={canAccess('menu') ? <MenuPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="/reports" element={canAccess('reports') ? <ReportsPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="/settings" element={canAccess('settings') ? <SettingsPage /> : <Navigate to={defaultRoute} replace/>}/>

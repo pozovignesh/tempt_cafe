@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { posApi } from '../js/services/api.js';
 import { posStorage } from '../js/services/storage.js';
 import { KotRealtimeClient, playKotChime, } from '../js/services/kotRealtime.js';
+import { getSyncStatus, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
 import { calculateBillTotals, createId, generateBillNo, generateKotNo, roundMoney, } from '../js/utils/billing.js';
 import { useAuth } from './AuthContext.jsx';
 const PosContext = createContext(null);
@@ -16,6 +17,7 @@ export const PosProvider = ({ children }) => {
     const [lastKotNotice, setLastKotNotice] = useState(null);
     const [role, setRole] = useState(() => user?.role || 'cashier');
     const [dbStatus, setDbStatus] = useState('syncing');
+    const [syncStatus, setSyncStatus] = useState(() => getSyncStatus());
     const [kotConnectionState, setKotConnectionState] = useState('local-paired');
     const [kotConnectionDetail, setKotConnectionDetail] = useState('');
     const syncDb = useCallback((collection, data) => {
@@ -67,6 +69,11 @@ export const PosProvider = ({ children }) => {
         setRole(user.role);
         void refreshFromDb();
     }, [user, refreshFromDb]);
+    // Offline bill queue: retry background sync and expose its status to the UI
+    useEffect(() => {
+        startSync();
+        return subscribeSync(setSyncStatus);
+    }, []);
     const kotTicketsRef = useRef(kotTickets);
     kotTicketsRef.current = kotTickets;
     const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
@@ -447,7 +454,7 @@ export const PosProvider = ({ children }) => {
         const nextOrders = [newOrder, ...orders];
         setOrders(nextOrders);
         posStorage.saveOrders(nextOrders);
-        syncDb('orders', nextOrders);
+        void queueOrder(newOrder);
         return newOrder;
     }, [orders, role, settings.enableTax]);
     const voidOrder = useCallback((orderId, reason) => {
@@ -483,7 +490,9 @@ export const PosProvider = ({ children }) => {
                 }
                 : ord);
             posStorage.saveOrders(next);
-            syncDb('orders', next);
+            const updatedOrder = next.find((ord) => ord.id === orderId);
+            if (updatedOrder)
+                void queueOrder(updatedOrder);
             return next;
         });
     }, []);
@@ -540,6 +549,7 @@ export const PosProvider = ({ children }) => {
         heldOrders,
         kotTickets,
         dbStatus,
+        syncStatus,
         refreshFromDb,
         kotConnectionState,
         kotConnectionDetail,
@@ -578,6 +588,7 @@ export const PosProvider = ({ children }) => {
         heldOrders,
         kotTickets,
         dbStatus,
+        syncStatus,
         refreshFromDb,
         kotConnectionState,
         kotConnectionDetail,

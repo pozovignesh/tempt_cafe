@@ -94,6 +94,13 @@ export const posApi = {
   bootstrap() {
     return apiRequest('/api/bootstrap');
   },
+  /** Idempotent single-bill upsert used by the offline queue. */
+  saveOrder(order) {
+    return apiRequest(`/api/orders/${encodeURIComponent(order.id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: order }),
+    });
+  },
   saveCollection(collection, data) {
     return apiRequest(`/api/state/${encodeURIComponent(collection)}`, {
       method: 'PUT',
@@ -110,5 +117,15 @@ export const posApi = {
     return apiRequest('/api/backup/reset', {
       method: 'POST',
     });
+  },
+};
+
+export const salesApi = {
+  summary({ from, to } = {}) {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const query = params.toString();
+    return apiRequest(`/api/sales/summary${query ? `?${query}` : ''}`);
   },
 };

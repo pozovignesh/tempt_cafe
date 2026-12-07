@@ -84,9 +84,9 @@ export const SettingsPage = () => {
           <BackupRestoreCard fileInputRef={fileInputRef} restoring={restoring} dbStatus={dbStatus} onSyncDb={async () => {
             const ok = await refreshFromDb();
             if (ok)
-                message.success('Synced with SQLite database');
+                message.success('Synced with database');
             else
-                message.warning('Could not reach SQLite server');
+                message.warning('Could not reach the database server');
         }} onExportBackup={handleExportBackup} onImportFile={handleImportFile} onResetDemo={() => {
             resetDemo();
             form.setFieldsValue(posStorage.loadSettings());

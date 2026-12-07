@@ -8,7 +8,6 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="TemptCafe" />
-  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <title>TemptCafe POS — Billing & Management</title>
@@ -17,7 +16,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
   <style>
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Hide page scroll only while the boot loader is on screen */
+    html:has(.boot-loader),
+    body:has(.boot-loader) {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
     .boot-loader {
+      box-sizing: border-box;
       height: 100vh;
       height: 100dvh;
       display: flex;

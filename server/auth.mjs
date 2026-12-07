@@ -6,14 +6,26 @@ const DATA_DIR = path.resolve(process.cwd(), 'data');
 const SECRET_FILE = path.join(DATA_DIR, '.auth-secret');
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+/**
+ * Signing secret: AUTH_SECRET env var wins (required on Vercel — read-only FS),
+ * otherwise a generated file under data/ for local development.
+ */
 function getSigningSecret() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (fs.existsSync(SECRET_FILE)) {
-    return fs.readFileSync(SECRET_FILE, 'utf8').trim();
+  const fromEnv = String(process.env.AUTH_SECRET || '').trim();
+  if (fromEnv) return fromEnv;
+
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (fs.existsSync(SECRET_FILE)) {
+      return fs.readFileSync(SECRET_FILE, 'utf8').trim();
+    }
+    const secret = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(SECRET_FILE, secret, { encoding: 'utf8', mode: 0o600 });
+    return secret;
+  } catch {
+    // Read-only filesystem without AUTH_SECRET: fall back to a per-process secret.
+    return crypto.randomBytes(32).toString('hex');
   }
-  const secret = crypto.randomBytes(32).toString('hex');
-  fs.writeFileSync(SECRET_FILE, secret, { encoding: 'utf8', mode: 0o600 });
-  return secret;
 }
 
 const SIGNING_SECRET = getSigningSecret();

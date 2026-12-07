@@ -1,13 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
+import { registerSW } from 'virtual:pwa-register';
 import './styles/global.scss';
 import './styles/pages.scss';
 ReactDOM.createRoot(document.getElementById('root')).render(<React.StrictMode>
     <App />
   </React.StrictMode>);
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
+// Offline app shell (vite-plugin-pwa generates the service worker on build).
+if (import.meta.env.PROD) {
+    void registerSW({ immediate: true });
 }
