@@ -1,5 +1,17 @@
 const AUTH_TOKEN_KEY = 'temptcafe_auth_token_v1';
 
+// Relative by default (browser / LAN web app). The Android APK build sets
+// VITE_API_BASE to the TemptCafe server URL, because the WebView is not served
+// from that server. Example: VITE_API_BASE=http://192.168.1.10:4000
+const API_BASE = String(import.meta.env.VITE_API_BASE || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+function apiUrl(path) {
+  if (!API_BASE || !path.startsWith('/api/')) return path;
+  return `${API_BASE}${path}`;
+}
+
 export function getStoredAuthToken() {
   try {
     return localStorage.getItem(AUTH_TOKEN_KEY) || '';
@@ -32,7 +44,7 @@ async function apiRequest(path, options = {}) {
 
   let res;
   try {
-    res = await fetch(path, {
+    res = await fetch(apiUrl(path), {
       ...options,
       headers,
     });

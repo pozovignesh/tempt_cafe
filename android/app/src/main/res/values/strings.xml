@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TemptCafe POS</string>
+    <string name="title_activity_main">TemptCafe POS</string>
+    <string name="package_name">com.temptcafe.pos</string>
+    <string name="custom_url_scheme">com.temptcafe.pos</string>
+</resources>
