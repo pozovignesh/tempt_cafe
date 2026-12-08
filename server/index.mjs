@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { ensureReady, handleApi } from './api.mjs';
-import { dbKind, dbUrl } from './db/client.mjs';
+import { PROJECT_ROOT, dbKind, dbUrl } from './db/client.mjs';
 
 const PORT = Number(process.env.PORT || 4000);
 // Managed hosts (alwaysdata, etc.) proxy to the app, so they need 127.0.0.1.
 const HOST = process.env.HOST || '0.0.0.0';
-const DIST_DIR = path.resolve(process.cwd(), 'dist');
+const DIST_DIR = path.join(PROJECT_ROOT, 'dist');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

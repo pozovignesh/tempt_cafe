@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { db } from './client.mjs';
+import { db, PROJECT_ROOT } from './client.mjs';
 import { hashPassword } from '../auth.mjs';
 
-const MOCKS_DIR = path.join(process.cwd(), 'src', 'mocks');
+const MOCKS_DIR = path.join(PROJECT_ROOT, 'src', 'mocks');
 const BATCH_SIZE = 100;
 
 function readMockJson(filename, fallback) {
