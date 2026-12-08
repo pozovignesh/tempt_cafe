@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, Row, Segmented, Space, Statistic, Table, Typography } from 'antd';
 import { ReloadOutlined } from '@ant-design/icons';
+import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
 import dayjs from 'dayjs';
 import { salesApi } from '../../js/services/api.js';
 import { formatCurrency } from '../../js/utils/billing.js';
@@ -11,6 +12,8 @@ const PERIODS = [
   { label: '7 days', value: '7d' },
   { label: '30 days', value: '30d' },
 ];
+
+const CHART_COLORS = ['#ac1518', '#6b0002', '#f59e0b', '#3b82f6', '#22c55e', '#8b5cf6', '#ec4899'];
 
 function rangeFor(period) {
   const to = dayjs().endOf('day').toISOString();
@@ -58,6 +61,20 @@ export const SalesDashboardPage = () => {
     },
   ];
 
+  const paymentData = [
+    { name: 'Cash', value: data?.paymentSplit?.cash ?? 0 },
+    { name: 'UPI', value: data?.paymentSplit?.upi ?? 0 },
+    { name: 'Card', value: data?.paymentSplit?.card ?? 0 },
+  ].filter((d) => d.value > 0);
+
+  const dailyPieData = (data?.daily ?? []).map((d) => ({ name: d.date, value: d.total })).filter((d) => d.value > 0);
+
+  const trendData = (data?.daily ?? []).map((d) => ({
+    date: dayjs(d.date).format('DD MMM'),
+    revenue: d.total,
+    bills: d.bills,
+  }));
+
   return (
     <div className="page-scroll">
       <Space direction="vertical" size={14} className="w-full">
@@ -101,7 +118,63 @@ export const SalesDashboardPage = () => {
               <Statistic title="Discount" value={formatCurrency(data?.discount ?? 0, currency)} loading={loading} />
             </Card>
           </Col>
+          <Col xs={12} md={6}>
+            <Card>
+              <Statistic title="Avg Bill" value={formatCurrency((data?.bills ? (data.gross / data.bills) : 0), currency)} loading={loading} />
+            </Card>
+          </Col>
         </Row>
+
+        <Row gutter={[12, 12]}>
+          <Col xs={24} md={12}>
+            <Card title="Payment Methods (Donut)" size="small">
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie data={paymentData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={95} paddingAngle={3} label>
+                    {paymentData.map((entry, index) => (
+                      <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v) => formatCurrency(v, currency)} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+          </Col>
+          <Col xs={24} md={12}>
+            <Card title="Daily Revenue Share (Pie)" size="small">
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie data={dailyPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={95} label>
+                    {dailyPieData.map((entry, index) => (
+                      <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v) => formatCurrency(v, currency)} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+          </Col>
+        </Row>
+
+        <Card title="Revenue Trend" size="small">
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={trendData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#ac1518" stopOpacity={0.6} />
+                  <stop offset="95%" stopColor="#ac1518" stopOpacity={0.05} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="date" />
+              <YAxis />
+              <Tooltip formatter={(v) => formatCurrency(v, currency)} />
+              <Area type="monotone" dataKey="revenue" stroke="#ac1518" fill="url(#revGrad)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </Card>
 
         <Row gutter={[12, 12]}>
           <Col xs={24} lg={8}>
