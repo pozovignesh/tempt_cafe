@@ -266,6 +266,14 @@
     font-size: 13px;
     font-weight: 700;
     color: $text-primary;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__icon {
+    font-size: 13px;
+    opacity: 0.85;
   }
 
   &__count {
@@ -303,6 +311,20 @@
     border-color: $accent;
     color: $accent-text;
   }
+
+  &--pending { border-top: 3px solid #f59e0b; }
+  &--preparing { border-top: 3px solid #3b82f6; }
+  &--ready { border-top: 3px solid #22c55e; }
+  &--served { border-top: 3px solid #94a3b8; }
+  &--cancelled { border-top: 3px solid #ef4444; }
+}
+
+.kot-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  }
 }
 
 @media (max-width: 768px) {
@@ -319,8 +341,9 @@
   border-color: $border-color;
 
   &--overdue {
-    border-color: $accent !important;
+    border-color: #ef4444 !important;
     border-width: 2px !important;
+    animation: kot-pulse 1.6s ease-in-out infinite;
   }
 
   &__body {
@@ -1265,4 +1288,8 @@
 
 .pos-empty-icon {
   font-size: 28px;
+}
+@keyframes kot-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
 }

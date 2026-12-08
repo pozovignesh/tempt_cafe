@@ -1,10 +1,21 @@
 import React, { memo } from 'react';
 import { Empty } from 'antd';
+import { ClockCircleOutlined, CheckCircleOutlined, SyncOutlined, CloseCircleOutlined, CheckOutlined } from '@ant-design/icons';
 import { KotTicketCard } from './KotTicketCard.jsx';
+const STATUS_ICON = {
+    pending: <ClockCircleOutlined />,
+    preparing: <SyncOutlined spin />,
+    ready: <CheckCircleOutlined />,
+    served: <CheckOutlined />,
+    cancelled: <CloseCircleOutlined />,
+};
 /** Single open Kanban status column displaying KOT tickets for one workflow stage. */
 export const KotBoardColumn = memo(({ title, status, tickets, stationFilter, nowTick, formatElapsed, onPrint, onCancel, onAdvanceStatus, }) => (<section className={`kot-column kot-column--${status}`} aria-label={title}>
     <header className="kot-column__head">
-      <span className="kot-column__title">{title}</span>
+      <span className="kot-column__title">
+        <span className="kot-column__icon">{STATUS_ICON[status]}</span>
+        {title}
+      </span>
       <span className="kot-column__count">{tickets.length}</span>
     </header>
 

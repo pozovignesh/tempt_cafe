@@ -8,6 +8,7 @@ export const KotTicketCard = memo(({ ticket, stationFilter, nowTick, elapsedLabe
         : ticket.items.filter((i) => i.prepStation === stationFilter);
     const minsElapsed = Math.floor((nowTick - new Date(ticket.createdAt).getTime()) / 60000);
     const isOverdue = (ticket.status === 'pending' || ticket.status === 'preparing') && minsElapsed >= 12;
+    const elapsedColor = isOverdue ? '#ef4444' : minsElapsed >= 8 ? '#f59e0b' : undefined;
     const badgeStatus = ticket.status === 'preparing'
         ? 'processing'
         : ticket.status === 'ready'
@@ -32,7 +33,7 @@ export const KotTicketCard = memo(({ ticket, stationFilter, nowTick, elapsedLabe
 
           <div className="kot-card__right">
             <Badge status={badgeStatus} text={<span className="kot-card__status-text">{ticket.status.toUpperCase()}</span>}/>
-            <div className="kot-card__elapsed">
+            <div className="kot-card__elapsed" style={elapsedColor ? { color: elapsedColor, fontWeight: 600 } : undefined}>
               <ClockCircleOutlined /> {elapsedLabel}
             </div>
           </div>
