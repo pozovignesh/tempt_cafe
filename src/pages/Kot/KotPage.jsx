@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Space, Typography, message } from 'antd';
 import { usePos } from '../../context/PosContext.jsx';
+import { playKotChimeKitchen } from '../../js/services/kotRealtime.js';
 import { KotPrintModal } from '../../components/modals/KotPrintModal.jsx';
 import { KotBoardColumn } from './components/KotBoardColumn.jsx';
 import { KotCancelModal } from './components/KotCancelModal.jsx';
@@ -22,7 +23,7 @@ const KOT_COLUMNS = [
     { status: 'cancelled', title: 'Cancelled' },
 ];
 export const KotPage = () => {
-    const { settings, updateSettings, kotTickets, kotConnectionState, kotConnectionDetail, reconnectKotSignalR, updateKotStatus, } = usePos();
+    const { settings, updateSettings, kotTickets, reconnectKotSignalR, updateKotStatus, } = usePos();
     const [stationFilter, setStationFilter] = useState('All');
     const [nowTick, setNowTick] = useState(() => Date.now());
     const [printTicket, setPrintTicket] = useState(null);
@@ -35,6 +36,18 @@ export const KotPage = () => {
         const timer = window.setInterval(() => setNowTick(Date.now()), 30000);
         return () => window.clearInterval(timer);
     }, []);
+    // Looping kitchen alert while pending KOTs are unacknowledged (sound enabled)
+    useEffect(() => {
+        const soundOn = settings.kotSoundEnabled ?? true;
+        const pending = ticketsByStatus.pending.length;
+        if (!soundOn || pending === 0)
+            return;
+        playKotChimeKitchen();
+        const interval = window.setInterval(() => {
+            playKotChimeKitchen();
+        }, 3500);
+        return () => window.clearInterval(interval);
+    }, [settings.kotSoundEnabled, ticketsByStatus.pending.length]);
     const stationFilteredTickets = useMemo(() => {
         if (stationFilter === 'All')
             return kotTickets;
@@ -53,17 +66,6 @@ export const KotPage = () => {
         }
         return grouped;
     }, [stationFilteredTickets]);
-    const connectionLabel = useMemo(() => {
-        if (kotConnectionState === 'connected')
-            return 'SignalR Live';
-        if (kotConnectionState === 'connecting')
-            return 'Connecting SignalR...';
-        if (kotConnectionState === 'reconnecting')
-            return 'Reconnecting...';
-        if (kotConnectionState === 'error')
-            return 'SignalR Fallback (Local Pair)';
-        return 'Local Pair Live';
-    }, [kotConnectionState]);
     const handleOpenPairModal = () => {
         setHubInput(settings.signalRHubUrl ?? '');
         setCodeInput(settings.kotPairingCode ?? 'TC-KITCHEN-01');

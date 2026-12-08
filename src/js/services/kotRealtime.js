@@ -1,5 +1,5 @@
 import * as signalR from '@microsoft/signalr';
-/** Play a brief gentle chime when a new KOT arrives on the kitchen screen. */
+/** Play a brief gentle chime when kitchen marks a KOT ready (notifies biller). */
 export function playKotChime() {
     try {
         const AudioCtx = window.AudioContext ||
@@ -19,6 +19,35 @@ export function playKotChime() {
         gain.connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 0.34);
+        osc.onended = () => {
+            void ctx.close();
+        };
+    }
+    catch {
+        // Ignore autoplay restrictions before user interaction
+    }
+}
+/** Distinct, more urgent chime for new KOT arriving on the kitchen display. */
+export function playKotChimeKitchen() {
+    try {
+        const AudioCtx = window.AudioContext ||
+            window.webkitAudioContext;
+        if (!AudioCtx)
+            return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(880, now + 0.12);
+        osc.frequency.setValueAtTime(660, now + 0.24);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.42);
         osc.onended = () => {
             void ctx.close();
         };

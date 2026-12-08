@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, } from 'react';
 import { posApi } from '../js/services/api.js';
 import { posStorage } from '../js/services/storage.js';
-import { KotRealtimeClient, playKotChime, } from '../js/services/kotRealtime.js';
+import { KotRealtimeClient, playKotChime, playKotChimeKitchen, } from '../js/services/kotRealtime.js';
 import { getSyncStatus, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
 import { calculateBillTotals, createId, generateBillNo, generateKotNo, roundMoney, } from '../js/utils/billing.js';
 import { useAuth } from './AuthContext.jsx';
@@ -118,7 +118,7 @@ export const PosProvider = ({ children }) => {
                     return next;
                 });
                 if (soundEnabledRef.current) {
-                    playKotChime();
+                    playKotChimeKitchen();
                 }
                 setLastKotNotice({
                     id: createId('notice'),
