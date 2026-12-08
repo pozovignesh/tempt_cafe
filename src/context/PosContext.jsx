@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, } from 'react';
-import { posApi } from '../js/services/api.js';
+import { posApi, kotEventsUrl, getStoredAuthToken } from '../js/services/api.js';
 import { posStorage } from '../js/services/storage.js';
 import { KotRealtimeClient, playKotChime, playKotChimeKitchen, } from '../js/services/kotRealtime.js';
 import { getSyncStatus, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
@@ -20,8 +20,8 @@ export const PosProvider = ({ children }) => {
     const [syncStatus, setSyncStatus] = useState(() => getSyncStatus());
     const [kotConnectionState, setKotConnectionState] = useState('local-paired');
     const [kotConnectionDetail, setKotConnectionDetail] = useState('');
-    const syncDb = useCallback((collection, data) => {
-        void posApi.saveCollection(collection, data)
+    const syncDb = useCallback((collection, data, params) => {
+        void posApi.saveCollection(collection, data, params)
             .then(() => setDbStatus('connected'))
             .catch(() => setDbStatus('offline'));
     }, []);
@@ -79,6 +79,35 @@ export const PosProvider = ({ children }) => {
     const prevKotSnapshotRef = useRef(new Map(kotTickets.map((k) => [k.id, k.status])));
     const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
     soundEnabledRef.current = settings.kotSoundEnabled ?? true;
+    const applyKotSync = useCallback((tickets) => {
+        if (!Array.isArray(tickets))
+            return;
+        const clean = tickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
+        const prev = prevKotSnapshotRef.current;
+        const soundOn = soundEnabledRef.current;
+        let newPending = false;
+        let newReady = false;
+        for (const t of clean) {
+            const oldStatus = prev.get(t.id);
+            if (oldStatus === undefined) {
+                if (t.status === 'pending')
+                    newPending = true;
+            }
+            else if (oldStatus !== t.status && t.status === 'ready') {
+                newReady = true;
+            }
+        }
+        prevKotSnapshotRef.current = new Map(clean.map((t) => [t.id, t.status]));
+        kotTicketsRef.current = clean;
+        posStorage.saveKots(clean);
+        setKotTickets(clean);
+        if (soundOn) {
+            if (newPending)
+                playKotChimeKitchen();
+            if (newReady)
+                playKotChime();
+        }
+    }, []);
     const realtimeRef = useRef(null);
     // Sync cross-tab localStorage writes automatically when paired on same terminal
     useEffect(() => {
@@ -155,12 +184,7 @@ export const PosProvider = ({ children }) => {
                 }
             },
             onKotSyncReceived: (tickets) => {
-                if (!Array.isArray(tickets))
-                    return;
-                const clean = tickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
-                kotTicketsRef.current = clean;
-                setKotTickets(clean);
-                posStorage.saveKots(clean);
+                applyKotSync(tickets);
             },
         });
         realtimeRef.current = client;
@@ -214,6 +238,37 @@ export const PosProvider = ({ children }) => {
         const id = window.setInterval(poll, 5000);
         return () => window.clearInterval(id);
     }, []);
+    // Free real-time KOT sync via SSE (no SignalR hub needed)
+    useEffect(() => {
+        const pair = (settings.kotPairingCode || 'TC-KITCHEN-01').trim().toUpperCase();
+        const token = getStoredAuthToken();
+        if (!token)
+            return;
+        let es;
+        try {
+            es = new EventSource(kotEventsUrl(pair, token));
+        }
+        catch {
+            return;
+        }
+        es.onmessage = (event) => {
+            try {
+                const payload = JSON.parse(event.data);
+                if (payload && payload.type === 'KOT_SYNC')
+                    applyKotSync(payload.tickets);
+                else if (payload && payload.type === 'KOT_CREATED' && payload.ticket)
+                    applyKotSync([payload.ticket, ...kotTicketsRef.current]);
+                else if (payload && payload.type === 'KOT_STATUS' && payload.payload)
+                    applyKotSync(kotTicketsRef.current.map((k) => k.id === payload.payload.id ? { ...k, status: payload.payload.status, cancelReason: payload.payload.cancelReason ?? k.cancelReason, updatedAt: payload.payload.updatedAt } : k));
+            }
+            catch {
+                // Ignore malformed event
+            }
+        };
+        return () => {
+            try { es.close(); } catch { /* ignore */ }
+        };
+    }, [settings.kotPairingCode, applyKotSync]);
     const reconnectKotSignalR = useCallback((hubUrl, pairingCode) => {
         const nextSettings = {
             ...settings,
@@ -399,11 +454,11 @@ export const PosProvider = ({ children }) => {
         const next = [createdTicket, ...kotTicketsRef.current];
         kotTicketsRef.current = next;
         posStorage.saveKots(next);
-        syncDb('kotTickets', next);
+        syncDb('kotTickets', next, { pair: settings.kotPairingCode || 'TC-KITCHEN-01' });
         setKotTickets(next);
         void realtimeRef.current?.sendKot(createdTicket);
         return createdTicket;
-    }, [menu]);
+    }, [menu, settings.kotPairingCode]);
     const updateKotStatus = useCallback((kotId, status, cancelReason) => {
         const updatedAt = new Date().toISOString();
         setKotTickets((prev) => {
@@ -416,7 +471,7 @@ export const PosProvider = ({ children }) => {
                 }
                 : k);
             posStorage.saveKots(next);
-            syncDb('kotTickets', next);
+            syncDb('kotTickets', next, { pair: settings.kotPairingCode || 'TC-KITCHEN-01' });
             return next;
         });
         void realtimeRef.current?.sendStatusUpdate({
@@ -425,7 +480,7 @@ export const PosProvider = ({ children }) => {
             cancelReason,
             updatedAt,
         });
-    }, []);
+    }, [settings.kotPairingCode]);
     const linkKotBill = useCallback((kotId, billNo) => {
         if (!kotId || !billNo)
             return;

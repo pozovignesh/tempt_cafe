@@ -127,6 +127,12 @@ export const companiesApi = {
   },
 };
 
+export function kotEventsUrl(pair, token) {
+  const base = resolveApiBase();
+  const path = `/api/kot/events?pair=${encodeURIComponent(pair || '')}&token=${encodeURIComponent(token || '')}`;
+  return base ? `${base}${path}` : path;
+}
+
 export const posApi = {
   bootstrap() {
     return apiRequest('/api/bootstrap');
@@ -138,8 +144,11 @@ export const posApi = {
       body: JSON.stringify({ data: order }),
     });
   },
-  saveCollection(collection, data) {
-    return apiRequest(`/api/state/${encodeURIComponent(collection)}`, {
+  saveCollection(collection, data, params) {
+    const query = params && Object.keys(params).length
+      ? `?${new URLSearchParams(params).toString()}`
+      : '';
+    return apiRequest(`/api/state/${encodeURIComponent(collection)}${query}`, {
       method: 'PUT',
       body: JSON.stringify({ data }),
     });

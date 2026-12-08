@@ -29,6 +29,21 @@ import {
 } from './db/queries.mjs';
 
 const MAX_BODY_BYTES = 15 * 1024 * 1024; // 15MB for base64 image uploads & JSON backups
+
+// SSE clients for real-time KOT sync (free, no SignalR hub needed): pair -> Set<res>
+const kotSseClients = new Map();
+function broadcastKot(pair, payload) {
+  const set = kotSseClients.get(String(pair || '').trim().toUpperCase());
+  if (!set || set.size === 0) return;
+  const msg = `data: ${JSON.stringify(payload)}\n\n`;
+  for (const res of [...set]) {
+    try {
+      res.write(msg);
+    } catch {
+      set.delete(res);
+    }
+  }
+}
 const CRON_SECRET = String(process.env.CRON_SECRET || '');
 const RETENTION_DAYS = 30;
 
@@ -152,6 +167,47 @@ export async function handleApi(req, res) {
   try {
     if (req.method === 'GET' && pathname === '/api/health') {
       sendJson(res, 200, { ok: true, db: dbKind });
+      return true;
+    }
+
+    // Free real-time KOT sync via Server-Sent Events (no SignalR hub needed)
+    if (req.method === 'GET' && pathname === '/api/kot/events') {
+      const token = String(url.searchParams.get('token') || '').trim();
+      const tokenPayload = verifyToken(token);
+      if (!tokenPayload) {
+        sendJson(res, 401, { error: 'Unauthorized' });
+        return true;
+      }
+      const user = await getUserById(tokenPayload.sub);
+      if (!user) {
+        sendJson(res, 401, { error: 'Unauthorized' });
+        return true;
+      }
+      const pair = String(url.searchParams.get('pair') || '').trim().toUpperCase();
+      if (!pair) {
+        sendJson(res, 400, { error: 'pair is required' });
+        return true;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        ...CORS_HEADERS,
+      });
+      res.write(': connected\n\n');
+      if (!kotSseClients.has(pair)) kotSseClients.set(pair, new Set());
+      kotSseClients.get(pair).add(res);
+      const heartbeat = setInterval(() => {
+        try { res.write(': ping\n\n'); } catch { /* ignore */ }
+      }, 25000);
+      req.on('close', () => {
+        clearInterval(heartbeat);
+        const set = kotSseClients.get(pair);
+        if (set) {
+          set.delete(res);
+          if (set.size === 0) kotSseClients.delete(pair);
+        }
+      });
       return true;
     }
 
@@ -284,6 +340,8 @@ export async function handleApi(req, res) {
       }
       if (collection === 'kotTickets' && Array.isArray(data)) {
         await replaceKotTickets(data);
+        const pair = String(url.searchParams.get('pair') || '').trim().toUpperCase();
+        if (pair) broadcastKot(pair, { type: 'KOT_SYNC', tickets: data });
         sendJson(res, 200, { ok: true });
         return true;
       }
