@@ -76,6 +76,7 @@ export const PosProvider = ({ children }) => {
     }, []);
     const kotTicketsRef = useRef(kotTickets);
     kotTicketsRef.current = kotTickets;
+    const prevKotSnapshotRef = useRef(new Map(kotTickets.map((k) => [k.id, k.status])));
     const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
     soundEnabledRef.current = settings.kotSoundEnabled ?? true;
     const realtimeRef = useRef(null);
@@ -169,6 +170,50 @@ export const PosProvider = ({ children }) => {
             realtimeRef.current = null;
         };
     }, [settings.signalRHubUrl, settings.kotPairingCode]);
+    // Cross-device KOT sync: poll backend so other devices see changes without manual refresh
+    useEffect(() => {
+        const poll = async () => {
+            try {
+                const data = await posApi.bootstrap();
+                if (!data || !Array.isArray(data.kotTickets))
+                    return;
+                const clean = data.kotTickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
+                const prev = prevKotSnapshotRef.current;
+                const soundOn = soundEnabledRef.current;
+                let newPending = false;
+                let newReady = false;
+                for (const t of clean) {
+                    const oldStatus = prev.get(t.id);
+                    if (oldStatus === undefined) {
+                        if (t.status === 'pending')
+                            newPending = true;
+                    }
+                    else if (oldStatus !== t.status && t.status === 'ready') {
+                        newReady = true;
+                    }
+                }
+                prevKotSnapshotRef.current = new Map(clean.map((t) => [t.id, t.status]));
+                const prevArr = kotTicketsRef.current;
+                const changed = clean.length !== prevArr.length || clean.some((t, i) => t.status !== prevArr[i]?.status || t.updatedAt !== prevArr[i]?.updatedAt);
+                if (changed) {
+                    kotTicketsRef.current = clean;
+                    posStorage.saveKots(clean);
+                    setKotTickets(clean);
+                    if (soundOn) {
+                        if (newPending)
+                            playKotChimeKitchen();
+                        if (newReady)
+                            playKotChime();
+                    }
+                }
+            }
+            catch {
+                // Ignore poll errors (offline)
+            }
+        };
+        const id = window.setInterval(poll, 5000);
+        return () => window.clearInterval(id);
+    }, []);
     const reconnectKotSignalR = useCallback((hubUrl, pairingCode) => {
         const nextSettings = {
             ...settings,

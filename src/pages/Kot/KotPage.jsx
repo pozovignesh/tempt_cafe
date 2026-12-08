@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Space, Typography, message } from 'antd';
 import { usePos } from '../../context/PosContext.jsx';
-import { playKotChimeKitchen } from '../../js/services/kotRealtime.js';
+import { playKotChime, playKotChimeKitchen } from '../../js/services/kotRealtime.js';
+import { posApi } from '../../js/services/api.js';
 import { KotPrintModal } from '../../components/modals/KotPrintModal.jsx';
 import { KotBoardColumn } from './components/KotBoardColumn.jsx';
 import { KotCancelModal } from './components/KotCancelModal.jsx';
@@ -66,6 +67,8 @@ export const KotPage = () => {
         }, 3500);
         return () => window.clearInterval(interval);
     }, [settings.kotSoundEnabled, ticketsByStatus.pending.length]);
+
+
     const handleOpenPairModal = () => {
         setHubInput(settings.signalRHubUrl ?? '');
         setCodeInput(settings.kotPairingCode ?? 'TC-KITCHEN-01');
