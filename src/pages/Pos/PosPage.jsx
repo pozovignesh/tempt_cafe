@@ -1,5 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Drawer, Space, message } from 'antd';
+import { Badge, Button, Drawer, Modal, Space, message } from 'antd';
 import { ShoppingCartOutlined } from '@ant-design/icons';
 import { usePos } from '../../context/PosContext.jsx';
 import { calculateBillTotals, formatCurrency, roundMoney } from '../../js/utils/billing.js';
@@ -34,6 +34,7 @@ export const PosPage = () => {
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
     const [heldDrawerOpen, setHeldDrawerOpen] = useState(false);
     const [kotDrawerOpen, setKotDrawerOpen] = useState(false);
+    const [kotTableModalOpen, setKotTableModalOpen] = useState(false);
     const [activeKot, setActiveKot] = useState(null);
     const [receiptOrder, setReceiptOrder] = useState(null);
     const [kotTicketPreview, setKotTicketPreview] = useState(null);
@@ -171,21 +172,34 @@ export const PosPage = () => {
     };
     const menuById = useMemo(() => new Map(menu.map((m) => [m.id, m])), [menu]);
     const unpaidKots = useMemo(() => kotTickets.filter((k) => k && k.status !== 'cancelled' && !k.billNo), [kotTickets]);
-    const handleSendKot = () => {
+    const handleSendKot = (overrideTableNo) => {
         if (cart.length === 0) {
             message.warning('Add items before sending KOT');
             return;
         }
+        const chosenTable = overrideTableNo !== undefined ? overrideTableNo : tableNo;
         const ticket = sendKot({
             items: cart,
             orderType,
-            tableNo,
+            tableNo: chosenTable,
             customerName,
         });
         resetCurrentCart();
         setMobileCartOpen(false);
         setKotTicketPreview(ticket);
         message.success(`${ticket.kotNo} sent to Kitchen — recall from KOTs when ready to pay`);
+    };
+    const handleOpenKotTableModal = () => {
+        if (cart.length === 0) {
+            message.warning('Add items before sending KOT');
+            return;
+        }
+        setKotTableModalOpen(true);
+    };
+    const handleConfirmKotTable = (tno) => {
+        handleSendKot(String(tno));
+        setKotTableModalOpen(false);
+        setMobileCartOpen(false);
     };
     const handleHoldOrder = () => {
         if (cart.length === 0) {
@@ -359,7 +373,7 @@ export const PosPage = () => {
         changeDue,
         paymentSplit,
         onPaymentSplitChange: (patch) => setPaymentSplit((prev) => ({ ...prev, ...patch })),
-        onSendKot: handleSendKot,
+        onSendKot: handleOpenKotTableModal,
         onCheckout: handleCheckout,
     };
     return (<div className="pos-layout">
@@ -395,5 +409,20 @@ export const PosPage = () => {
       <ReceiptModal order={receiptOrder} settings={settings} onClose={() => setReceiptOrder(null)}/>
 
       <KotPrintModal ticket={kotTicketPreview} settings={settings} onClose={() => setKotTicketPreview(null)}/>
+
+      <Modal open={kotTableModalOpen} title="Select Table for KOT" onCancel={() => setKotTableModalOpen(false)} footer={null} width={360}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+          {[1, 2, 3, 4, 5, 6, 7].map((t) => (
+            <Button key={t} type="primary" onClick={() => handleConfirmKotTable(t)} style={{ height: 56, fontSize: 18, fontWeight: 700 }}>
+              {t}
+            </Button>
+          ))}
+        </div>
+        <div style={{ marginTop: 12, textAlign: 'center' }}>
+          <Button type="link" onClick={() => { handleSendKot(''); setKotTableModalOpen(false); setMobileCartOpen(false); }}>
+            Send without table
+          </Button>
+        </div>
+      </Modal>
     </div>);
 };

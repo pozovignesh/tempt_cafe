@@ -39,16 +39,6 @@ export const ShopProfileFormCard = ({ form, initialValues, onSave, }) => (<Card 
       </Form.Item>
 
       <Row gutter={12}>
-        <Col xs={12} sm={8}>
-          <Form.Item label="Enable Tax / GST" name="enableTax" valuePropName="checked">
-            <Switch />
-          </Form.Item>
-        </Col>
-        <Col xs={12} sm={8}>
-          <Form.Item label="Default GST %" name="defaultTaxRate">
-            <InputNumber controls={false} inputMode="decimal" suffix="%" min={0} max={28} className="w-full"/>
-          </Form.Item>
-        </Col>
         <Col xs={24} sm={8}>
           <Form.Item label="Thermal Paper Width" name="paperWidth">
             <Segmented options={['58mm', '80mm']}/>
