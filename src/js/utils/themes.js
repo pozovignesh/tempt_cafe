@@ -1,5 +1,18 @@
 export const THEME_PRESETS = [
     {
+        id: 'tempt-dark',
+        name: 'Tempt Dark',
+        subtitle: 'Dark Roast & Logo Red',
+        config: {
+            presetId: 'tempt-dark',
+            mode: 'dark',
+            primaryColor: '#C8282B',
+            bgBase: '#120a0a',
+            bgSurface: '#1c1212',
+            textPrimary: '#fafaf9',
+        },
+    },
+    {
         id: 'tempt-red',
         name: 'Tempt Red',
         subtitle: 'Logo Red & Gold',
