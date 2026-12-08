@@ -72,7 +72,9 @@ async function apiRequest(path, options = {}) {
       headers,
     });
   } catch {
-    throw new Error('Cannot reach TemptCafe server. Start it with "npm run dev".');
+    const error = new Error('Cannot reach TemptCafe server. Start it with "npm run dev".');
+    error.isNetworkError = true;
+    throw error;
   }
 
   const data = await res.json().catch(() => ({}));
