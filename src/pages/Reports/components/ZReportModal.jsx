@@ -46,14 +46,6 @@ export const ZReportModal = ({ open, shopName, presetLabel, currencySymbol, repo
           <span>{formatCurrency(report.netTaxable, currencySymbol)}</span>
         </div>
         <div className="thermal-receipt__row">
-          <span>CGST</span>
-          <span>{formatCurrency(report.cgstTotal, currencySymbol)}</span>
-        </div>
-        <div className="thermal-receipt__row">
-          <span>SGST</span>
-          <span>{formatCurrency(report.sgstTotal, currencySymbol)}</span>
-        </div>
-        <div className="thermal-receipt__row">
           <span>Round Off</span>
           <span>{report.totalRoundOff.toFixed(2)}</span>
         </div>

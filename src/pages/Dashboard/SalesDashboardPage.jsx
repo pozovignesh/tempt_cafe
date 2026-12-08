@@ -98,11 +98,6 @@ export const SalesDashboardPage = () => {
           </Col>
           <Col xs={12} md={6}>
             <Card>
-              <Statistic title="Tax" value={formatCurrency(data?.tax ?? 0, currency)} loading={loading} />
-            </Card>
-          </Col>
-          <Col xs={12} md={6}>
-            <Card>
               <Statistic title="Discount" value={formatCurrency(data?.discount ?? 0, currency)} loading={loading} />
             </Card>
           </Col>

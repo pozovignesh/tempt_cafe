@@ -51,7 +51,7 @@ export const ProductFormModal = ({ open, editingProduct, form, currencySymbol, c
         },
         {
             key: 'pricing',
-            label: 'Pricing & Tax',
+            label: 'Pricing',
             forceRender: true,
             children: (<>
                 <Row gutter={12}>
@@ -63,11 +63,6 @@ export const ProductFormModal = ({ open, editingProduct, form, currencySymbol, c
                   <Col xs={12} sm={8}>
                     <Form.Item label={`Making Cost (${currencySymbol})`} name="costPrice">
                       <InputNumber controls={false} inputMode="decimal" prefix={currencySymbol} placeholder="0" min={0} className="w-full"/>
-                    </Form.Item>
-                  </Col>
-                  <Col xs={12} sm={8}>
-                    <Form.Item label="GST %" name="taxRate">
-                      <InputNumber controls={false} inputMode="decimal" suffix="%" placeholder="0" min={0} max={28} className="w-full"/>
                     </Form.Item>
                   </Col>
                 </Row>

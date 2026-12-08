@@ -8,7 +8,7 @@ import { useAuth } from './AuthContext.jsx';
 const PosContext = createContext(null);
 export const PosProvider = ({ children }) => {
     const { user } = useAuth();
-    const [settings, setSettings] = useState(() => posStorage.loadSettings());
+    const [settings, setSettings] = useState(() => ({ ...posStorage.loadSettings(), enableTax: false }));
     const [categories, setCategories] = useState(() => posStorage.loadCategories());
     const [menu, setMenu] = useState(() => posStorage.loadMenu());
     const [orders, setOrders] = useState(() => posStorage.loadOrders());
@@ -32,8 +32,9 @@ export const PosProvider = ({ children }) => {
             if (!data)
                 return false;
             if (data.settings) {
-                posStorage.saveSettings(data.settings);
-                setSettings(posStorage.loadSettings());
+                const normalized = { ...data.settings, enableTax: false };
+                posStorage.saveSettings(normalized);
+                setSettings({ ...posStorage.loadSettings(), enableTax: false });
             }
             if (Array.isArray(data.categories)) {
                 posStorage.saveCategories(data.categories);
@@ -272,6 +273,7 @@ export const PosProvider = ({ children }) => {
     const reconnectKotSignalR = useCallback((hubUrl, pairingCode) => {
         const nextSettings = {
             ...settings,
+            enableTax: false,
             signalRHubUrl: hubUrl !== undefined ? hubUrl.trim() : settings.signalRHubUrl,
             kotPairingCode: pairingCode !== undefined ? pairingCode.trim().toUpperCase() : settings.kotPairingCode,
         };
@@ -290,9 +292,10 @@ export const PosProvider = ({ children }) => {
         setRole('cashier');
     }, []);
     const updateSettings = useCallback((next) => {
-        setSettings(next);
-        posStorage.saveSettings(next);
-        syncDb('settings', next);
+        const normalized = { ...next, enableTax: false };
+        setSettings(normalized);
+        posStorage.saveSettings(normalized);
+        syncDb('settings', normalized);
     }, []);
     // Category Master CRUD
     const addCategory = useCallback((cat) => {

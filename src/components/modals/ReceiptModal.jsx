@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Modal, Segmented, Space, Tag, message } from 'antd';
 import { CopyOutlined, PrinterOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { formatCurrency, roundMoney } from '../../js/utils/billing.js';
+import { formatCurrency } from '../../js/utils/billing.js';
 function buildPlainTextReceipt(order, settings) {
     const sym = settings.currencySymbol;
     const lines = [
@@ -25,7 +25,6 @@ function buildPlainTextReceipt(order, settings) {
         ...(order.discountAmount > 0
             ? [`Discount: -${formatCurrency(order.discountAmount, sym)}`]
             : []),
-        ...(order.taxAmount > 0 ? [`GST: ${formatCurrency(order.taxAmount, sym)}`] : []),
         `*Total: ${formatCurrency(order.total, sym)}*`,
         `Mode: ${order.paymentMethod.toUpperCase()}`,
         ...(settings.receiptFooter ? ['', settings.receiptFooter] : []),
@@ -41,12 +40,6 @@ export const ReceiptModal = ({ order, settings, onClose }) => {
         return null;
     const sym = settings.currencySymbol;
     const widthClass = paperWidth === '80mm' ? 'thermal-receipt--80mm' : 'thermal-receipt--58mm';
-    const cgst = roundMoney(order.taxAmount / 2);
-    const sgst = roundMoney(order.taxAmount - cgst);
-    // Derive effective GST % when uniform across items so CGST/SGST % shows cleanly
-    const firstRate = order.items[0]?.taxRate ?? settings.defaultTaxRate;
-    const uniformTax = order.items.every((i) => i.taxRate === firstRate);
-    const halfRateLabel = uniformTax ? `${roundMoney(firstRate / 2)}%` : '';
     const handlePrint = () => {
         window.print();
     };
@@ -96,16 +89,13 @@ export const ReceiptModal = ({ order, settings, onClose }) => {
             {settings.tagline && <div className="thermal-receipt__sub">{settings.tagline}</div>}
             {settings.address && <div className="thermal-receipt__sub">{settings.address}</div>}
             {settings.phone && <div className="thermal-receipt__sub">Ph: {settings.phone}</div>}
-            {settings.gstin && <div className="thermal-receipt__sub">GST No {settings.gstin}</div>}
           </div>
 
           {/* Centered Title Between Dashed Lines */}
           <div className={`thermal-receipt__section-title ${order.status === 'voided' ? 'thermal-receipt__section-title--void' : ''}`}>
             {order.status === 'voided'
             ? 'VOIDED RECEIPT'
-            : settings.gstin
-                ? 'TAX INVOICE'
-                : 'RECEIPT'}
+            : 'RECEIPT'}
           </div>
 
           {/* 2-Column Metadata Grid */}
@@ -181,22 +171,6 @@ export const ReceiptModal = ({ order, settings, onClose }) => {
                   </span>
                 </div>)}
 
-              {order.taxAmount > 0 && (<>
-                  <div className="thermal-receipt__summary-row">
-                    <span className="thermal-receipt__summary-label">CGST:</span>
-                    <span className="thermal-receipt__muted">{halfRateLabel}</span>
-                    <span className="thermal-receipt__summary-val">
-                      {formatCurrency(cgst, sym)}
-                    </span>
-                  </div>
-                  <div className="thermal-receipt__summary-row">
-                    <span className="thermal-receipt__summary-label">SGST:</span>
-                    <span className="thermal-receipt__muted">{halfRateLabel}</span>
-                    <span className="thermal-receipt__summary-val">
-                      {formatCurrency(sgst, sym)}
-                    </span>
-                  </div>
-                </>)}
 
               {order.roundOff !== 0 && (<div className="thermal-receipt__summary-row thermal-receipt__summary-row--2col">
                   <span className="thermal-receipt__summary-label">Round Off:</span>

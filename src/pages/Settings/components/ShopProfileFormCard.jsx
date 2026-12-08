@@ -23,11 +23,7 @@ export const ShopProfileFormCard = ({ form, initialValues, onSave, }) => (<Card 
             <Input type="tel" inputMode="tel"/>
           </Form.Item>
         </Col>
-        <Col xs={24} sm={12}>
-          <Form.Item label="GSTIN (Optional)" name="gstin">
-            <Input placeholder="e.g. 33AAAAA0000A1Z5"/>
-          </Form.Item>
-        </Col>
+        <Col xs={24} sm={12} />
       </Row>
 
       <Form.Item label="Shop Address" name="address">

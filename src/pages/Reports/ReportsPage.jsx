@@ -122,13 +122,6 @@ export const ReportsPage = () => {
             render: (v) => formatCurrency(v, sym),
         },
         {
-            title: 'GST',
-            dataIndex: 'tax',
-            key: 'tax',
-            align: 'right',
-            render: (v) => formatCurrency(v, sym),
-        },
-        {
             title: 'Cash',
             dataIndex: 'cash',
             key: 'cash',
@@ -244,15 +237,12 @@ export const ReportsPage = () => {
             },
             {
                 key: 'ledger',
-                label: 'Daily & GST',
+                label: 'Daily',
                 children: (<Space direction="vertical" className="w-full" size={14}>
                   <Card title="Day-by-Day Sales" size="small">
                     <Table rowKey="date" columns={dailyColumns} dataSource={report.dailyRows} pagination={{ pageSize: 10, showSizeChanger: false }} scroll={{ x: 640 }} size="small"/>
                   </Card>
 
-                  <Card title="GST Tax Summary" size="small">
-                    <Table rowKey="rate" columns={gstColumns} dataSource={report.gstRows} pagination={false} scroll={{ x: 'max-content' }} size="small"/>
-                  </Card>
                 </Space>),
             },
         ]}/>

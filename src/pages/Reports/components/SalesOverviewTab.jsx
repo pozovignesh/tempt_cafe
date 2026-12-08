@@ -68,10 +68,6 @@ export const SalesOverviewTab = ({ report, currencySymbol }) => {
               <span>Discounts Given</span>
               <span>−{formatCurrency(report.totalDiscount, currencySymbol)}</span>
             </div>
-            <div className="report-fin-row report-fin-row--sec">
-              <span>GST Tax</span>
-              <span>+{formatCurrency(report.totalTax, currencySymbol)}</span>
-            </div>
             <div className="report-fin-total">
               <span>Total Received</span>
               <span>{formatCurrency(report.totalCollected, currencySymbol)}</span>
