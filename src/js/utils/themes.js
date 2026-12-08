@@ -6,7 +6,7 @@ export const THEME_PRESETS = [
         config: {
             presetId: 'tempt-dark',
             mode: 'dark',
-            primaryColor: '#C8282B',
+            primaryColor: '#ac1518',
             bgBase: '#0a0a0a',
             bgSurface: '#171717',
             textPrimary: '#fafaf9',
@@ -19,7 +19,7 @@ export const THEME_PRESETS = [
         config: {
             presetId: 'tempt-red',
             mode: 'light',
-            primaryColor: '#C8282B',
+            primaryColor: '#ac1518',
             bgBase: '#f7f0ee',
             bgSurface: '#ffffff',
             textPrimary: '#1a1a1a',
