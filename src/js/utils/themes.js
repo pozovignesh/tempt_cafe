@@ -39,19 +39,6 @@ export const THEME_PRESETS = [
         },
     },
     {
-        id: 'warm-cafe',
-        name: 'Warm Espresso',
-        subtitle: 'Cream & Coffee Roast',
-        config: {
-            presetId: 'warm-cafe',
-            mode: 'light',
-            primaryColor: '#7c2d12',
-            bgBase: '#ede7dd',
-            bgSurface: '#ffffff',
-            textPrimary: '#1c1917',
-        },
-    },
-    {
         id: 'slate-dark',
         name: 'Midnight Slate',
         subtitle: 'Clean Dark Counter',
