@@ -5,6 +5,8 @@ import { ensureReady, handleApi } from './api.mjs';
 import { dbKind, dbUrl } from './db/client.mjs';
 
 const PORT = Number(process.env.PORT || 4000);
+// Managed hosts (alwaysdata, etc.) proxy to the app, so they need 127.0.0.1.
+const HOST = process.env.HOST || '0.0.0.0';
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 
 const MIME_TYPES = {
@@ -57,6 +59,6 @@ const server = http.createServer(async (req, res) => {
 
 await ensureReady();
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`  TemptCafe API running on http://localhost:${PORT}/ (${dbKind}: ${dbUrl})`);
+server.listen(PORT, HOST, () => {
+  console.log(`  TemptCafe API running on http://${HOST}:${PORT}/ (${dbKind}: ${dbUrl})`);
 });
