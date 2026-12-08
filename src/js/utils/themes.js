@@ -13,19 +13,6 @@ export const THEME_PRESETS = [
         },
     },
     {
-        id: 'lime-mono',
-        name: 'Lime Mono',
-        subtitle: 'Apple Grey & #32CD32',
-        config: {
-            presetId: 'lime-mono',
-            mode: 'light',
-            primaryColor: '#32CD32',
-            bgBase: '#f5f5f7',
-            bgSurface: '#ffffff',
-            textPrimary: '#111113',
-        },
-    },
-    {
         id: 'classic-light',
         name: 'Classic Mono',
         subtitle: 'Crisp White & Black',
@@ -62,19 +49,6 @@ export const THEME_PRESETS = [
             bgBase: '#0e1015',
             bgSurface: '#161922',
             textPrimary: '#f4f4f5',
-        },
-    },
-    {
-        id: 'matcha-sage',
-        name: 'Matcha Sage',
-        subtitle: 'Fresh Sage & Green',
-        config: {
-            presetId: 'matcha-sage',
-            mode: 'light',
-            primaryColor: '#15803d',
-            bgBase: '#e8f1eb',
-            bgSurface: '#ffffff',
-            textPrimary: '#0f1f14',
         },
     },
     {
