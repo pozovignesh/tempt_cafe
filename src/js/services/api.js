@@ -3,9 +3,32 @@ const AUTH_TOKEN_KEY = 'temptcafe_auth_token_v1';
 // Relative by default (browser / LAN web app). The Android APK build sets
 // VITE_API_BASE to the TemptCafe server URL, because the WebView is not served
 // from that server. Example: VITE_API_BASE=http://192.168.1.10:4000
-const API_BASE = String(import.meta.env.VITE_API_BASE || '')
-  .trim()
-  .replace(/\/+$/, '');
+// Hosted backend used by the deployed website. Local/LAN runs keep the relative
+// path so the dev server proxy still handles /api.
+const HOSTED_API_BASE = 'https://tempt-cafe.alwaysdata.net';
+
+function resolveApiBase() {
+  const fromEnv = String(import.meta.env.VITE_API_BASE || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (fromEnv) return fromEnv;
+  if (typeof window === 'undefined') return '';
+
+  const { hostname, protocol } = window.location;
+  const isLocal =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '[::1]' ||
+    protocol === 'file:' ||
+    protocol === 'capacitor:' ||
+    /^(10|127)\./.test(hostname) ||
+    /^192\.168\./.test(hostname) ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
+
+  return isLocal ? '' : HOSTED_API_BASE;
+}
+
+const API_BASE = resolveApiBase();
 
 function apiUrl(path) {
   if (!API_BASE || !path.startsWith('/api/')) return path;
