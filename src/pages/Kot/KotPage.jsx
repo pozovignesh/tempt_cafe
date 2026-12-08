@@ -36,18 +36,6 @@ export const KotPage = () => {
         const timer = window.setInterval(() => setNowTick(Date.now()), 30000);
         return () => window.clearInterval(timer);
     }, []);
-    // Looping kitchen alert while pending KOTs are unacknowledged (sound enabled)
-    useEffect(() => {
-        const soundOn = settings.kotSoundEnabled ?? true;
-        const pending = ticketsByStatus.pending.length;
-        if (!soundOn || pending === 0)
-            return;
-        playKotChimeKitchen();
-        const interval = window.setInterval(() => {
-            playKotChimeKitchen();
-        }, 3500);
-        return () => window.clearInterval(interval);
-    }, [settings.kotSoundEnabled, ticketsByStatus.pending.length]);
     const stationFilteredTickets = useMemo(() => {
         if (stationFilter === 'All')
             return kotTickets;
@@ -66,6 +54,18 @@ export const KotPage = () => {
         }
         return grouped;
     }, [stationFilteredTickets]);
+    // Looping kitchen alert while pending KOTs are unacknowledged (sound enabled)
+    useEffect(() => {
+        const soundOn = settings.kotSoundEnabled ?? true;
+        const pending = ticketsByStatus.pending.length;
+        if (!soundOn || pending === 0)
+            return;
+        playKotChimeKitchen();
+        const interval = window.setInterval(() => {
+            playKotChimeKitchen();
+        }, 3500);
+        return () => window.clearInterval(interval);
+    }, [settings.kotSoundEnabled, ticketsByStatus.pending.length]);
     const handleOpenPairModal = () => {
         setHubInput(settings.signalRHubUrl ?? '');
         setCodeInput(settings.kotPairingCode ?? 'TC-KITCHEN-01');
