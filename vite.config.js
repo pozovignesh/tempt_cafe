@@ -81,6 +81,8 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webmanifest}'],
+                // The 5.8 MB logo is too large to precache; it is cached at runtime instead.
+                globIgnores: ['**/temptlogo.JPG'],
                 navigateFallback: 'index.html',
                 navigateFallbackDenylist: [/^\/api\//],
                 cleanupOutdatedCaches: true,
@@ -122,7 +124,9 @@ export default defineConfig({
             },
         }),
     ],
-    base: './', // Relative paths so Electron, Capacitor, & LAN access work seamlessly
+    // Absolute base on Vercel so SPA deep links (e.g. /login) resolve assets correctly;
+    // relative base keeps Electron, Capacitor, & LAN access working.
+    base: process.env.VERCEL ? '/' : './',
     define: {
         'import.meta.env.VITE_LOCAL_IP': JSON.stringify(primaryIp),
     },
