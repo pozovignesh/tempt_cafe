@@ -602,6 +602,12 @@
 
   .pos-catalog__toolbar {
     padding: 9px 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .pos-catalog__search {
+    min-width: 0;
   }
 
   .pos-catalog__categories {
