@@ -104,7 +104,7 @@ export const KotPage = () => {
         return `${hrs}h ${mins % 60}m`;
     };
     return (<div className="page-scroll">
-      <KotStatusBar connectionState={kotConnectionState} connectionLabel={connectionLabel} pairingCode={settings.kotPairingCode || 'TC-KITCHEN-01'} connectionDetail={kotConnectionDetail} soundEnabled={settings.kotSoundEnabled ?? true} onSoundToggle={(checked) => updateSettings({ ...settings, kotSoundEnabled: checked })} onOpenPairModal={handleOpenPairModal} onOpenKdsWindow={handleOpenKdsWindow}/>
+      <KotStatusBar soundEnabled={settings.kotSoundEnabled ?? true} onSoundToggle={(checked) => updateSettings({ ...settings, kotSoundEnabled: checked })} onOpenPairModal={handleOpenPairModal} onOpenKdsWindow={handleOpenKdsWindow}/>
 
       <div className="kot-controls-bar">
         <Space wrap size={6}>

@@ -1,9 +1,7 @@
 import React from 'react';
 import { Tooltip } from 'antd';
 import { LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined, SwapOutlined, UserOutlined } from '@ant-design/icons';
-import { formatCurrency } from '../../js/utils/billing.js';
 import { THEME_PRESETS } from '../../js/utils/themes.js';
-import { syncStatusLabel } from '../../js/services/syncEngine.js';
 /** Collapsible POS sidebar body reused in both desktop rail and mobile drawer. */
 export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, currencySymbol, navItems, activeTab, activeKotCount, activePresetId, todayStats, syncStatus, collapsed, isDrawer = false, onSelectTab, onToggleCollapse, onApplyPreset, onSwitchMode, onLogout, }) => (<>
     <div className="app-sidebar__top">
@@ -12,7 +10,6 @@ export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, cu
           <img src="./temptlogo.JPG" alt={shopName} className="app-brand__logo"/>
           {!collapsed && (<div className="app-brand__text">
               <span className="app-brand__name">{shopName}</span>
-              <span className="app-brand__sub">POS Terminal</span>
             </div>)}
         </div>
         {!isDrawer && (<Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
@@ -58,18 +55,6 @@ export const SidebarNav = ({ shopName, userName, userRole, canAccessSettings, cu
                   </Tooltip>);
         })}
             </div>
-          </div>
-
-          <div className={`sidebar-sync sidebar-sync--${syncStatus && syncStatus.online && syncStatus.state !== 'offline' ? 'ok' : 'warn'}`} title={syncStatus?.error || syncStatusLabel(syncStatus)}>
-            <span className="sidebar-sync__dot"/>
-            <span className="sidebar-sync__text">{syncStatusLabel(syncStatus)}</span>
-          </div>
-
-          <div className="today-pill">
-            <span className="today-pill__label">Today&apos;s Sales</span>
-            <span className="today-pill__val">
-              {todayStats.count} bills · {formatCurrency(todayStats.total, currencySymbol)}
-            </span>
           </div>
 
           <div className={`sidebar-profile ${activeTab === 'settings' ? 'sidebar-profile--active' : ''}`}>
