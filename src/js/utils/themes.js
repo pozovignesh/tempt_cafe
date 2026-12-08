@@ -1,5 +1,18 @@
 export const THEME_PRESETS = [
     {
+        id: 'tempt-red',
+        name: 'Tempt Red',
+        subtitle: 'Logo Red & Gold',
+        config: {
+            presetId: 'tempt-red',
+            mode: 'light',
+            primaryColor: '#C8282B',
+            bgBase: '#f7f0ee',
+            bgSurface: '#ffffff',
+            textPrimary: '#1a1a1a',
+        },
+    },
+    {
         id: 'lime-mono',
         name: 'Lime Mono',
         subtitle: 'Apple Grey & #32CD32',
