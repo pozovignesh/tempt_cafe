@@ -7,6 +7,7 @@ export const THEME_PRESETS = [
             presetId: 'tempt-dark',
             mode: 'dark',
             primaryColor: '#ac1518',
+            accentHover: '#6b0002',
             bgBase: '#0a0a0a',
             bgSurface: '#171717',
             textPrimary: '#fafaf9',
@@ -20,6 +21,7 @@ export const THEME_PRESETS = [
             presetId: 'tempt-red',
             mode: 'light',
             primaryColor: '#ac1518',
+            accentHover: '#6b0002',
             bgBase: '#f7f0ee',
             bgSurface: '#ffffff',
             textPrimary: '#1a1a1a',
@@ -109,7 +111,7 @@ export function deriveThemeCssVars(config) {
     const isDark = config.mode === 'dark';
     const contrastTarget = isDark ? '#ffffff' : '#000000';
     const accentText = getContrastText(config.primaryColor);
-    const accentHover = mixHex(config.primaryColor, accentText === '#ffffff' ? '#ffffff' : '#000000', 0.14);
+    const accentHover = config.accentHover || mixHex(config.primaryColor, accentText === '#ffffff' ? '#ffffff' : '#000000', 0.14);
     const bgElevated = isDark
         ? mixHex(config.bgSurface, '#ffffff', 0.05)
         : mixHex(config.bgBase, config.bgSurface, 0.25);

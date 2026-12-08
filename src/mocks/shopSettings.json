@@ -18,6 +18,7 @@
     "presetId": "tempt-red",
     "mode": "light",
     "primaryColor": "#ac1518",
+    "accentHover": "#6b0002",
     "bgBase": "#f7f0ee",
     "bgSurface": "#ffffff",
     "textPrimary": "#1a1a1a"
