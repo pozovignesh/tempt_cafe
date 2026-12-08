@@ -235,7 +235,7 @@ export const PosProvider = ({ children }) => {
                 // Ignore poll errors (offline)
             }
         };
-        const id = window.setInterval(poll, 5000);
+        const id = window.setInterval(poll, 30000);
         return () => window.clearInterval(id);
     }, []);
     // Free real-time KOT sync via SSE (no SignalR hub needed)
