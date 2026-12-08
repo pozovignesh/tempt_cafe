@@ -2,14 +2,14 @@ export const THEME_PRESETS = [
     {
         id: 'tempt-dark',
         name: 'Tempt Dark',
-        subtitle: 'Red Back & Opposite',
+        subtitle: 'Dark Roast & Logo Red',
         config: {
             presetId: 'tempt-dark',
             mode: 'dark',
-            primaryColor: '#ffffff',
-            bgBase: '#C8282B',
-            bgSurface: '#a02022',
-            textPrimary: '#ffffff',
+            primaryColor: '#C8282B',
+            bgBase: '#120a0a',
+            bgSurface: '#1c1212',
+            textPrimary: '#fafaf9',
         },
     },
     {
