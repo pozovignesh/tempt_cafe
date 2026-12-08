@@ -234,15 +234,15 @@ table thead th {
 }
 
 .app-sidebar {
-  width: 210px;
-  min-width: 210px;
+  width: 232px;
+  min-width: 232px;
   background-color: $bg-surface;
   border-right: 1px solid $border-color;
-  box-shadow: 1px 0 6px rgba(15, 23, 42, 0.04);
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.06);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 14px 10px;
+  padding: 16px 12px;
   transition: width 0.18s ease, min-width 0.18s ease, padding 0.18s ease;
 }
 
@@ -268,13 +268,14 @@ table thead th {
   }
 
   &__logo {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     object-fit: cover;
     border: 1px solid $border-strong;
-    background-color: $bg-surface;
+    background-color: $bg-elevated;
     flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
   }
 
   &__text {
@@ -285,9 +286,9 @@ table thead th {
   }
 
   &__name {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
     color: $text-primary;
     white-space: nowrap;
     overflow: hidden;
@@ -322,9 +323,9 @@ table thead th {
 
 .app-shell--collapsed {
   .app-sidebar {
-    width: 66px;
-    min-width: 66px;
-    padding: 12px 8px;
+    width: 72px;
+    min-width: 72px;
+    padding: 14px 8px;
   }
 
   .app-brand {
@@ -357,21 +358,22 @@ table thead th {
     justify-content: space-between;
     gap: 10px;
     width: 100%;
-    padding: 9px 12px;
+    padding: 10px 14px;
     border: 1px solid transparent;
-    border-radius: $radius-sm;
+    border-radius: 10px;
     background: transparent;
     color: $text-muted;
     font-family: $font-family;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 500;
     cursor: pointer;
     text-align: left;
-    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.08s ease;
 
     &:hover {
       background-color: $bg-elevated;
       color: $text-primary;
+      transform: translateX(2px);
     }
 
     &--active {
@@ -379,10 +381,12 @@ table thead th {
       color: $accent-text;
       border-color: $accent;
       font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 
       &:hover {
         background-color: $accent-hover;
         color: $accent-text;
+        transform: none;
       }
     }
   }
