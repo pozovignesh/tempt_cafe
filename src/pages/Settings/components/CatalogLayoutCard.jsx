@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, Card, Col, Row, Space, Tag, Typography } from 'antd';
 import { AppstoreOutlined, CheckOutlined } from '@ant-design/icons';
 import { CATALOG_LAYOUTS, resolveCatalogLayout } from '../../../js/utils/catalogLayouts.js';
-/** POS menu card & category layout selector (3 built-in presets). */
+/** POS menu card & category layout selector (2 built-in presets). */
 export const CatalogLayoutCard = ({ layout, onChange, onReset }) => {
     const current = resolveCatalogLayout(layout);
     return (<Card title={<Space>

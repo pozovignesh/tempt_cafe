@@ -9,6 +9,7 @@ import { HeldOrdersDrawer } from './components/HeldOrdersDrawer.jsx';
 import { KotRecallDrawer } from './components/KotRecallDrawer.jsx';
 import { PosCartPanel } from './components/PosCartPanel.jsx';
 import { PosCatalog } from './components/PosCatalog.jsx';
+import { resolveCatalogLayout } from '../../js/utils/catalogLayouts.js';
 import '../../styles/pos.scss';
 export const PosPage = () => {
     const { settings, categories, menu, heldOrders, kotTickets, sendKot, linkKotBill, completeOrder, holdOrder, removeHeldOrder, } = usePos();
@@ -381,7 +382,7 @@ export const PosPage = () => {
         onCheckout: handleCheckout,
     };
     return (<div className="pos-layout">
-      <PosCatalog searchRef={searchRef} search={search} onSearchChange={setSearch} dietFilter={dietFilter} onDietFilterChange={setDietFilter} posCategories={posCategories} categories={categories} selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} filteredMenu={filteredMenu} qtyByItemId={qtyByItemId} currencySymbol={sym} onSelectItem={handleTileClick} layout={settings.catalogLayout || 'classic'}/>
+      <PosCatalog searchRef={searchRef} search={search} onSearchChange={setSearch} dietFilter={dietFilter} onDietFilterChange={setDietFilter} posCategories={posCategories} categories={categories} selectedCategory={selectedCategory} onSelectCategory={setSelectedCategory} filteredMenu={filteredMenu} qtyByItemId={qtyByItemId} currencySymbol={sym} onSelectItem={handleTileClick} layout={resolveCatalogLayout(settings.catalogLayout)}/>
 
       <div className="pos-cart--desktop">
         <PosCartPanel {...cartPanelProps}/>

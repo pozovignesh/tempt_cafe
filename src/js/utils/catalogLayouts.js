@@ -10,11 +10,6 @@ export const CATALOG_LAYOUTS = [
         name: 'Compact Grid',
         subtitle: 'Small square cards, more items on screen',
     },
-    {
-        id: 'list',
-        name: 'List Rows',
-        subtitle: 'One row per item, text category pills',
-    },
 ];
 export const DEFAULT_CATALOG_LAYOUT = 'classic';
 export function resolveCatalogLayout(id) {
