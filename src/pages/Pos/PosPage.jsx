@@ -98,9 +98,13 @@ export const PosPage = () => {
     }, [cart]);
     const totals = useMemo(() => calculateBillTotals(cart, discountType, discountValue, settings.enableTax), [cart, discountType, discountValue, settings.enableTax]);
     const totalItemCount = useMemo(() => cart.reduce((sum, i) => sum + i.qty, 0), [cart]);
-    const pushToCart = (item) => {
+    // Latest cart map behind a ref, so the tile click handler keeps one identity.
+    // A new handler on every cart change made the whole catalog re-render on each tap.
+    const qtyRef = useRef(qtyByItemId);
+    qtyRef.current = qtyByItemId;
+    const pushToCart = useCallback((item) => {
         if (item.trackStock) {
-            const currentlyInCart = qtyByItemId.get(item.id) ?? 0;
+            const currentlyInCart = qtyRef.current.get(item.id) ?? 0;
             const availableStock = item.stockQty ?? 0;
             if (currentlyInCart + 1 > availableStock) {
                 message.warning(`Only ${availableStock} left in stock for ${item.name}`);
@@ -127,13 +131,13 @@ export const PosPage = () => {
                 },
             ];
         });
-    };
+    }, []);
     const handleTileClick = useCallback((item) => {
         const isOut = !item.available || Boolean(item.trackStock && (item.stockQty ?? 0) <= 0);
         if (isOut)
             return;
         pushToCart(item);
-    }, [qtyByItemId]);
+    }, [pushToCart]);
     const updateCartQty = (lineKey, delta) => {
         if (delta > 0) {
             const line = cart.find((c) => (c.lineKey ?? c.menuItemId) === lineKey);

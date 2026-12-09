@@ -900,3 +900,36 @@
     }
   }
 }
+
+/* ===== Touch speed: react on touch-up, no double-tap wait, no tap flash ===== */
+.pos-layout {
+
+  button,
+  .menu-tile,
+  .cat-card {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .menu-tile,
+  .cat-card {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Phones and tablets do not hover. Skip the hover repaint so taps feel quick. */
+@media (hover: none) {
+  .menu-tile:hover:not(:disabled) {
+    border-color: $border-color;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+
+    .menu-tile__img {
+      transform: none;
+    }
+  }
+
+  .menu-tile__img {
+    transition: none;
+  }
+}

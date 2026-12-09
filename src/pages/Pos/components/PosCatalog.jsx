@@ -3,6 +3,35 @@ import { Input, Segmented } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../../js/utils/billing.js';
 import { getCategoryImage, getItemImage } from '../../../js/utils/images.js';
+/**
+ * One product tile. Memoized so a cart tap repaints only the tile that changed
+ * instead of the whole grid (that is what made taps feel late on phones).
+ */
+const MenuTile = memo(({ item, qty, image, currencySymbol, onSelectItem }) => {
+    const isOut = !item.available || Boolean(item.trackStock && (item.stockQty ?? 0) <= 0);
+    const isLowStock = !isOut &&
+        Boolean(item.trackStock && (item.stockQty ?? 0) <= (item.lowStockAlert ?? 5));
+    return (<button type="button" disabled={isOut} className={`menu-tile ${qty > 0 ? 'menu-tile--selected' : ''} ${isOut ? 'menu-tile--disabled' : ''}`} onClick={() => onSelectItem(item)}>
+      <div className="menu-tile__media">
+        <img src={image} alt={item.name} className="menu-tile__img" decoding="async" loading="lazy"/>
+        {isOut && <span className="menu-tile__out-overlay">OUT</span>}
+      </div>
+
+      {qty > 0 && <span className="menu-tile__qty">{qty}</span>}
+
+      <div className="menu-tile__body">
+        <div className="menu-tile__name">{item.name}</div>
+        <div className="menu-tile__bottom">
+          <span className="menu-tile__price">
+            {formatCurrency(item.price, currencySymbol)}
+          </span>
+          <span className="menu-tile__sub">
+            {isLowStock ? `${item.stockQty} left` : item.veg ? 'Veg' : 'Non-Veg'}
+          </span>
+        </div>
+      </div>
+    </button>);
+});
 /** Left-hand POS catalog panel: search toolbar, category strip, and product tiles. */
 export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter, onDietFilterChange, posCategories, categories, selectedCategory, onSelectCategory, filteredMenu, qtyByItemId, currencySymbol, onSelectItem, layout = 'classic', }) => (<div className={`pos-catalog pos-catalog--${layout}`}>
     <div className="pos-catalog__toolbar">
@@ -23,32 +52,7 @@ export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter,
 
     <div className="pos-catalog__grid-wrap">
       <div className="pos-catalog__grid">
-        {filteredMenu.map((item) => {
-        const inCartQty = qtyByItemId.get(item.id) ?? 0;
-        const isOut = !item.available || Boolean(item.trackStock && (item.stockQty ?? 0) <= 0);
-        const isLowStock = !isOut &&
-            Boolean(item.trackStock && (item.stockQty ?? 0) <= (item.lowStockAlert ?? 5));
-        return (<button key={item.id} type="button" disabled={isOut} className={`menu-tile ${inCartQty > 0 ? 'menu-tile--selected' : ''} ${isOut ? 'menu-tile--disabled' : ''}`} onClick={() => onSelectItem(item)}>
-              <div className="menu-tile__media">
-                <img src={getItemImage(item, categories)} alt={item.name} className="menu-tile__img" decoding="async"/>
-                {isOut && <span className="menu-tile__out-overlay">OUT</span>}
-              </div>
-
-              {inCartQty > 0 && <span className="menu-tile__qty">{inCartQty}</span>}
-
-              <div className="menu-tile__body">
-                <div className="menu-tile__name">{item.name}</div>
-                <div className="menu-tile__bottom">
-                  <span className="menu-tile__price">
-                    {formatCurrency(item.price, currencySymbol)}
-                  </span>
-                  <span className="menu-tile__sub">
-                    {isLowStock ? `${item.stockQty} left` : item.veg ? 'Veg' : 'Non-Veg'}
-                  </span>
-                </div>
-              </div>
-            </button>);
-    })}
+        {filteredMenu.map((item) => (<MenuTile key={item.id} item={item} qty={qtyByItemId.get(item.id) ?? 0} image={getItemImage(item, categories)} currencySymbol={currencySymbol} onSelectItem={onSelectItem}/>))}
       </div>
     </div>
   </div>));
