@@ -1,11 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Row, Segmented, Space, Statistic, Table, Typography } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Empty, Segmented, Space } from 'antd';
+import {
+  ArrowUpOutlined,
+  DollarOutlined,
+  LineChartOutlined,
+  ReloadOutlined,
+  ShoppingOutlined,
+  TagsOutlined,
+} from '@ant-design/icons';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import dayjs from 'dayjs';
 import { salesApi } from '../../js/services/api.js';
 import { formatCurrency } from '../../js/utils/billing.js';
 import { usePos } from '../../context/PosContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 const PERIODS = [
   { label: 'Today', value: 'today' },
@@ -13,7 +21,9 @@ const PERIODS = [
   { label: '30 days', value: '30d' },
 ];
 
-const CHART_COLORS = ['#ac1518', '#6b0002', '#f59e0b', '#3b82f6', '#22c55e', '#8b5cf6', '#ec4899'];
+const PERIOD_LABEL = { today: 'Today', '7d': 'Last 7 days', '30d': 'Last 30 days' };
+
+const CHART_COLORS = ['#ac1518', '#6b0002', '#f59e0b'];
 
 function rangeFor(period) {
   const to = dayjs().endOf('day').toISOString();
@@ -22,9 +32,17 @@ function rangeFor(period) {
   return { from: dayjs().startOf('day').toISOString(), to };
 }
 
-/** Owner dashboard: reads sales totals straight from the cloud database, so it works from any device. */
+function greeting() {
+  const hour = dayjs().hour();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/** Owner dashboard: soft card layout with KPIs, revenue bars, payment mix and a day list. */
 export const SalesDashboardPage = () => {
   const { settings } = usePos();
+  const { user } = useAuth();
   const currency = settings.currencySymbol;
   const [period, setPeriod] = useState('today');
   const [data, setData] = useState(null);
@@ -49,43 +67,57 @@ export const SalesDashboardPage = () => {
     void load(period);
   }, [period, load]);
 
-  const dailyColumns = [
-    { title: 'Date', dataIndex: 'date', key: 'date' },
-    { title: 'Bills', dataIndex: 'bills', key: 'bills', align: 'right' },
-    {
-      title: 'Revenue',
-      dataIndex: 'total',
-      key: 'total',
-      align: 'right',
-      render: (value) => formatCurrency(value, currency),
-    },
+  const summary = data ?? {};
+  const bills = summary.bills ?? 0;
+  const gross = summary.gross ?? 0;
+  const discount = summary.discount ?? 0;
+  const avgBill = bills > 0 ? gross / bills : 0;
+  const tax = summary.tax ?? 0;
+
+  const trendData = useMemo(
+    () => (summary.daily ?? []).map((d) => ({
+      date: dayjs(d.date).format(period === 'today' ? 'HH:mm' : 'DD MMM'),
+      revenue: d.total,
+      bills: d.bills,
+    })),
+    [summary.daily, period],
+  );
+
+  const paymentRows = useMemo(() => {
+    const split = summary.paymentSplit ?? { cash: 0, upi: 0, card: 0 };
+    const total = (split.cash ?? 0) + (split.upi ?? 0) + (split.card ?? 0);
+    return [
+      { name: 'Cash', value: split.cash ?? 0 },
+      { name: 'UPI', value: split.upi ?? 0 },
+      { name: 'Card', value: split.card ?? 0 },
+    ].map((row, index) => ({
+      ...row,
+      color: CHART_COLORS[index],
+      percent: total > 0 ? Math.round((row.value / total) * 100) : 0,
+    }));
+  }, [summary.paymentSplit]);
+
+  const topPayment = paymentRows.reduce((best, row) => (row.value > best.value ? row : best), paymentRows[0]);
+  const collectedShare = gross > 0 ? Math.round(((gross - discount) / gross) * 100) : 0;
+
+  const kpis = [
+    { key: 'bills', icon: <ShoppingOutlined />, value: bills, label: 'Bills in this period' },
+    { key: 'revenue', icon: <DollarOutlined />, value: formatCurrency(gross, currency), label: 'Revenue collected' },
+    { key: 'avg', icon: <LineChartOutlined />, value: formatCurrency(avgBill, currency), label: 'Average bill value' },
+    { key: 'discount', icon: <TagsOutlined />, value: formatCurrency(discount, currency), label: 'Discount given' },
   ];
-
-  const paymentData = [
-    { name: 'Cash', value: data?.paymentSplit?.cash ?? 0 },
-    { name: 'UPI', value: data?.paymentSplit?.upi ?? 0 },
-    { name: 'Card', value: data?.paymentSplit?.card ?? 0 },
-  ].filter((d) => d.value > 0);
-
-  const dailyPieData = (data?.daily ?? []).map((d) => ({ name: d.date, value: d.total })).filter((d) => d.value > 0);
-
-  const trendData = (data?.daily ?? []).map((d) => ({
-    date: dayjs(d.date).format('DD MMM'),
-    revenue: d.total,
-    bills: d.bills,
-  }));
 
   return (
     <div className="page-scroll">
-      <Space direction="vertical" size={14} className="w-full">
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="dash">
+        <div className="dash__head">
           <div>
-            <Typography.Title level={4} style={{ margin: 0 }}>Sales Dashboard</Typography.Title>
-            <Typography.Text type="secondary">
-              Live totals from the cloud database · orders older than 30 days are removed automatically
-            </Typography.Text>
+            <h1 className="dash__greet">
+              {greeting()}{user?.name ? `, ${user.name.split(' ')[0]}` : ''}!
+            </h1>
+            <p className="dash__sub">{PERIOD_LABEL[period]} · live totals from the cloud database</p>
           </div>
-          <Space wrap>
+          <Space wrap size={8}>
             <Segmented options={PERIODS} value={period} onChange={setPeriod} />
             <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load(period)}>
               Refresh
@@ -102,105 +134,142 @@ export const SalesDashboardPage = () => {
           />
         )}
 
-        <Row gutter={[12, 12]}>
-          <Col xs={12} md={6}>
-            <Card>
-              <Statistic title="Bills" value={data?.bills ?? 0} loading={loading} />
-            </Card>
-          </Col>
-          <Col xs={12} md={6}>
-            <Card>
-              <Statistic title="Revenue" value={formatCurrency(data?.gross ?? 0, currency)} loading={loading} />
-            </Card>
-          </Col>
-          <Col xs={12} md={6}>
-            <Card>
-              <Statistic title="Discount" value={formatCurrency(data?.discount ?? 0, currency)} loading={loading} />
-            </Card>
-          </Col>
-          <Col xs={12} md={6}>
-            <Card>
-              <Statistic title="Avg Bill" value={formatCurrency((data?.bills ? (data.gross / data.bills) : 0), currency)} loading={loading} />
-            </Card>
-          </Col>
-        </Row>
+        <div className="dash__kpis">
+          {kpis.map((kpi) => (
+            <div key={kpi.key} className="dash-kpi">
+              <div className="dash-kpi__top">
+                <span className="dash-kpi__icon" aria-hidden="true">{kpi.icon}</span>
+                <span className="dash-kpi__dot" aria-hidden="true" />
+              </div>
+              <div className="dash-kpi__value">{loading ? '—' : kpi.value}</div>
+              <div className="dash-kpi__label">{kpi.label}</div>
+            </div>
+          ))}
+        </div>
 
-        <Row gutter={[12, 12]}>
-          <Col xs={24} md={12}>
-            <Card title="Payment Methods (Donut)" size="small">
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={paymentData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={95} paddingAngle={3} label>
-                    {paymentData.map((entry, index) => (
-                      <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v) => formatCurrency(v, currency)} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </Card>
-          </Col>
-          <Col xs={24} md={12}>
-            <Card title="Daily Revenue Share (Pie)" size="small">
-              <ResponsiveContainer width="100%" height={260}>
-                <PieChart>
-                  <Pie data={dailyPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={95} label>
-                    {dailyPieData.map((entry, index) => (
-                      <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(v) => formatCurrency(v, currency)} />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
-            </Card>
-          </Col>
-        </Row>
+        <div className="dash__grid">
+          <section className="dash-card dash-card--chart">
+            <div className="dash-card__head">
+              <div>
+                <h2 className="dash-card__title">Revenue</h2>
+                <p className="dash-card__sub">Sales from all channels</p>
+              </div>
+              <span className="dash-pill">{PERIOD_LABEL[period]}</span>
+            </div>
 
-        <Card title="Revenue Trend" size="small">
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={trendData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ac1518" stopOpacity={0.6} />
-                  <stop offset="95%" stopColor="#ac1518" stopOpacity={0.05} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" />
-              <YAxis />
-              <Tooltip formatter={(v) => formatCurrency(v, currency)} />
-              <Area type="monotone" dataKey="revenue" stroke="#ac1518" fill="url(#revGrad)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </Card>
+            <div className="dash-figures">
+              <div className="dash-figure">
+                <span className="dash-figure__label">Revenue</span>
+                <strong className="dash-figure__value">{formatCurrency(gross, currency)}</strong>
+              </div>
+              <div className="dash-figure">
+                <span className="dash-figure__label">Bills</span>
+                <strong className="dash-figure__value">{bills}</strong>
+              </div>
+              <div className="dash-figure">
+                <span className="dash-figure__label">Tax</span>
+                <strong className="dash-figure__value">{formatCurrency(tax, currency)}</strong>
+              </div>
+            </div>
 
-        <Row gutter={[12, 12]}>
-          <Col xs={24} lg={8}>
-            <Card title="Payments" size="small">
-              <Space direction="vertical" size={8} className="w-full">
-                <Statistic title="Cash" value={formatCurrency(data?.paymentSplit?.cash ?? 0, currency)} loading={loading} />
-                <Statistic title="UPI" value={formatCurrency(data?.paymentSplit?.upi ?? 0, currency)} loading={loading} />
-                <Statistic title="Card" value={formatCurrency(data?.paymentSplit?.card ?? 0, currency)} loading={loading} />
-              </Space>
-            </Card>
-          </Col>
-          <Col xs={24} lg={16}>
-            <Card title="Day by day" size="small">
-              <Table
-                rowKey="date"
-                size="small"
-                loading={loading}
-                columns={dailyColumns}
-                dataSource={data?.daily ?? []}
-                pagination={false}
-                scroll={{ y: 320 }}
-              />
-            </Card>
-          </Col>
-        </Row>
-      </Space>
+            <div className="dash-chart">
+              {trendData.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No bills in this period" />
+              ) : (
+                <ResponsiveContainer width="100%" height={260}>
+                  <BarChart data={trendData} margin={{ top: 10, right: 8, left: -12, bottom: 0 }} barCategoryGap="22%">
+                    <CartesianGrid vertical={false} strokeDasharray="3 6" stroke="var(--border-color)" />
+                    <XAxis dataKey="date" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={58} />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(0,0,0,0.03)' }}
+                      formatter={(value) => [formatCurrency(value, currency), 'Revenue']}
+                      contentStyle={{ borderRadius: 12, border: '1px solid var(--border-color)', fontSize: 12 }}
+                    />
+                    <Bar dataKey="revenue" fill="var(--accent)" radius={[10, 10, 4, 4]} maxBarSize={54} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </section>
+
+          <aside className="dash__side">
+            <section className="dash-card">
+              <div className="dash-card__head">
+                <div>
+                  <h2 className="dash-card__title">Payment mix</h2>
+                  <p className="dash-card__sub">How bills were paid</p>
+                </div>
+                <span className="dash-card__arrow" aria-hidden="true"><ArrowUpOutlined rotate={45} /></span>
+              </div>
+
+              <div className="dash-bars">
+                {paymentRows.map((row) => (
+                  <div key={row.name} className="dash-bar">
+                    <div className="dash-bar__head">
+                      <span>{row.name}</span>
+                      <strong>{formatCurrency(row.value, currency)}</strong>
+                    </div>
+                    <div className="dash-bar__track">
+                      <span className="dash-bar__fill" style={{ width: `${row.percent}%`, background: row.color }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="dash-note">
+                <span>Top mode</span>
+                <strong>{topPayment?.name ?? '—'} · {topPayment?.percent ?? 0}%</strong>
+              </div>
+            </section>
+
+            <section className="dash-card">
+              <div className="dash-card__head">
+                <div>
+                  <h2 className="dash-card__title">Collected share</h2>
+                  <p className="dash-card__sub">After discount</p>
+                </div>
+                <span className="dash-card__arrow" aria-hidden="true"><ArrowUpOutlined rotate={45} /></span>
+              </div>
+
+              <div className="dash-gauge" style={{ background: `conic-gradient(var(--accent) ${collectedShare * 3.6}deg, var(--bg-elevated) 0deg)` }}>
+                <div className="dash-gauge__inner">
+                  <strong>{collectedShare}%</strong>
+                  <span>of gross</span>
+                </div>
+              </div>
+
+              <div className="dash-note">
+                <span>Discount given</span>
+                <strong>−{formatCurrency(discount, currency)}</strong>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <section className="dash-card">
+          <div className="dash-card__head">
+            <div>
+              <h2 className="dash-card__title">Day by day</h2>
+              <p className="dash-card__sub">Bills and revenue for each day</p>
+            </div>
+          </div>
+
+          {(summary.daily ?? []).length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No bills in this period" />
+          ) : (
+            <div className="dash-list">
+              {(summary.daily ?? []).map((row) => (
+                <div key={row.date} className="dash-list__row">
+                  <span className="dash-list__date">{dayjs(row.date).format('DD MMM YYYY')}</span>
+                  <span className="dash-list__bills">{row.bills} bills</span>
+                  <span className="dash-list__amount">{formatCurrency(row.total, currency)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 };
