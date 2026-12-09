@@ -68,6 +68,7 @@ async function apiRequest(path, options = {}) {
   let res;
   try {
     res = await fetch(apiUrl(path), {
+      cache: 'no-store',
       ...options,
       headers,
     });

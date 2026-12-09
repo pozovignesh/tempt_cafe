@@ -71,7 +71,7 @@ export function ensureReady() {
 
 function sendJson(res, status, data) {
   const payload = JSON.stringify(data);
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...CORS_HEADERS });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS_HEADERS });
   res.end(payload);
 }
 
@@ -190,16 +190,18 @@ export async function handleApi(req, res) {
       }
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
         ...CORS_HEADERS,
       });
+      res.flushHeaders?.();
       res.write(': connected\n\n');
       if (!kotSseClients.has(pair)) kotSseClients.set(pair, new Set());
       kotSseClients.get(pair).add(res);
       const heartbeat = setInterval(() => {
         try { res.write(': ping\n\n'); } catch { /* ignore */ }
-      }, 25000);
+      }, 10000);
       req.on('close', () => {
         clearInterval(heartbeat);
         const set = kotSseClients.get(pair);

@@ -195,9 +195,18 @@ export const PosProvider = ({ children }) => {
             realtimeRef.current = null;
         };
     }, [settings.signalRHubUrl, settings.kotPairingCode]);
-    // Cross-device KOT sync: poll backend so other devices see changes without manual refresh
+    // KOT real-time sync: SSE push with auto-reconnect + adaptive polling fallback
+    // (reconnects when the phone wakes up or the network changes, so tickets are never late)
     useEffect(() => {
-        const poll = async () => {
+        const pair = (settings.kotPairingCode || 'TC-KITCHEN-01').trim().toUpperCase();
+        let stopped = false;
+        let es = null;
+        let pollTimer = 0;
+        let reconnectTimer = 0;
+        let retryDelay = 1500;
+        let connected = false;
+
+        const syncKot = async () => {
             try {
                 const data = await posApi.bootstrap();
                 if (!data || !Array.isArray(data.kotTickets))
@@ -233,41 +242,103 @@ export const PosProvider = ({ children }) => {
                 }
             }
             catch {
-                // Ignore poll errors (offline)
+                // Offline: keep the local tickets and retry on the next tick
             }
         };
-        const id = window.setInterval(poll, 30000);
-        return () => window.clearInterval(id);
-    }, []);
-    // Free real-time KOT sync via SSE (no SignalR hub needed)
-    useEffect(() => {
-        const pair = (settings.kotPairingCode || 'TC-KITCHEN-01').trim().toUpperCase();
-        const token = getStoredAuthToken();
-        if (!token)
-            return;
-        let es;
-        try {
-            es = new EventSource(kotEventsUrl(pair, token));
-        }
-        catch {
-            return;
-        }
-        es.onmessage = (event) => {
+
+        const schedulePoll = () => {
+            window.clearTimeout(pollTimer);
+            pollTimer = window.setTimeout(async () => {
+                if (stopped)
+                    return;
+                await syncKot();
+                schedulePoll();
+            }, connected ? 15000 : 6000);
+        };
+
+        const connect = () => {
+            if (stopped)
+                return;
+            const token = getStoredAuthToken();
+            if (!token)
+                return;
             try {
-                const payload = JSON.parse(event.data);
-                if (payload && payload.type === 'KOT_SYNC')
-                    applyKotSync(payload.tickets);
-                else if (payload && payload.type === 'KOT_CREATED' && payload.ticket)
-                    applyKotSync([payload.ticket, ...kotTicketsRef.current]);
-                else if (payload && payload.type === 'KOT_STATUS' && payload.payload)
-                    applyKotSync(kotTicketsRef.current.map((k) => k.id === payload.payload.id ? { ...k, status: payload.payload.status, cancelReason: payload.payload.cancelReason ?? k.cancelReason, updatedAt: payload.payload.updatedAt } : k));
+                es = new EventSource(kotEventsUrl(pair, token));
             }
             catch {
-                // Ignore malformed event
+                return;
             }
+            es.onopen = () => {
+                connected = true;
+                retryDelay = 1500;
+                schedulePoll();
+                void syncKot();
+            };
+            es.onmessage = (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload && payload.type === 'KOT_SYNC')
+                        applyKotSync(payload.tickets);
+                    else if (payload && payload.type === 'KOT_CREATED' && payload.ticket)
+                        applyKotSync([payload.ticket, ...kotTicketsRef.current]);
+                    else if (payload && payload.type === 'KOT_STATUS' && payload.payload)
+                        applyKotSync(kotTicketsRef.current.map((k) => k.id === payload.payload.id ? { ...k, status: payload.payload.status, cancelReason: payload.payload.cancelReason ?? k.cancelReason, updatedAt: payload.payload.updatedAt } : k));
+                }
+                catch {
+                    // Ignore malformed event
+                }
+            };
+            es.onerror = () => {
+                connected = false;
+                try {
+                    es?.close();
+                }
+                catch {
+                    // Ignore close errors
+                }
+                es = null;
+                schedulePoll();
+                window.clearTimeout(reconnectTimer);
+                reconnectTimer = window.setTimeout(connect, retryDelay);
+                retryDelay = Math.min(retryDelay * 2, 15000);
+            };
         };
+
+        const wake = () => {
+            retryDelay = 1500;
+            window.clearTimeout(reconnectTimer);
+            if (!es)
+                connect();
+            void syncKot();
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible')
+                wake();
+        };
+
+        connect();
+        schedulePoll();
+        void syncKot();
+
+        window.addEventListener('online', wake);
+        window.addEventListener('focus', wake);
+        window.addEventListener('pageshow', wake);
+        document.addEventListener('visibilitychange', onVisibility);
+
         return () => {
-            try { es.close(); } catch { /* ignore */ }
+            stopped = true;
+            window.clearTimeout(pollTimer);
+            window.clearTimeout(reconnectTimer);
+            window.removeEventListener('online', wake);
+            window.removeEventListener('focus', wake);
+            window.removeEventListener('pageshow', wake);
+            document.removeEventListener('visibilitychange', onVisibility);
+            try {
+                es?.close();
+            }
+            catch {
+                // Ignore close errors
+            }
         };
     }, [settings.kotPairingCode, applyKotSync]);
     const reconnectKotSignalR = useCallback((hubUrl, pairingCode) => {
