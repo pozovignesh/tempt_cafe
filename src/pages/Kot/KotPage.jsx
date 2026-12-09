@@ -109,22 +109,24 @@ export const KotPage = () => {
         return `${hrs}h ${mins % 60}m`;
     };
     return (<div className="page-scroll">
-      <KotStatusBar soundEnabled={settings.kotSoundEnabled ?? true} onSoundToggle={(checked) => updateSettings({ ...settings, kotSoundEnabled: checked })} onOpenPairModal={handleOpenPairModal} onOpenKdsWindow={handleOpenKdsWindow}/>
+      <div className="kot-wrap">
+        <KotStatusBar soundEnabled={settings.kotSoundEnabled ?? true} onSoundToggle={(checked) => updateSettings({ ...settings, kotSoundEnabled: checked })} onOpenPairModal={handleOpenPairModal} onOpenKdsWindow={handleOpenKdsWindow}/>
 
-      <div className="kot-controls-bar">
-        <Space wrap size={6}>
-          {STATIONS.map((st) => (<Button key={st} size="small" type={stationFilter === st ? 'primary' : 'default'} onClick={() => setStationFilter(st)}>
-              {st}
-            </Button>))}
-        </Space>
+        <div className="kot-controls-bar">
+          <Space wrap size={6}>
+            {STATIONS.map((st) => (<Button key={st} size="small" type={stationFilter === st ? 'primary' : 'default'} onClick={() => setStationFilter(st)}>
+                {st}
+              </Button>))}
+          </Space>
 
-        <Typography.Text type="secondary" className="kot-summary-text">
-          Total: <strong>{stationFilteredTickets.length}</strong> tickets
-        </Typography.Text>
-      </div>
+          <Typography.Text type="secondary" className="kot-summary-text">
+            Total: <strong>{stationFilteredTickets.length}</strong> tickets
+          </Typography.Text>
+        </div>
 
-      <div className="kot-board">
-        {KOT_COLUMNS.map((col) => (<KotBoardColumn key={col.status} title={col.title} status={col.status} tickets={ticketsByStatus[col.status]} stationFilter={stationFilter} nowTick={nowTick} formatElapsed={formatElapsed} onPrint={setPrintTicket} onCancel={setCancelTarget} onAdvanceStatus={handleAdvanceStatus}/>))}
+        <div className="kot-board">
+          {KOT_COLUMNS.map((col) => (<KotBoardColumn key={col.status} title={col.title} status={col.status} tickets={ticketsByStatus[col.status]} stationFilter={stationFilter} nowTick={nowTick} formatElapsed={formatElapsed} onPrint={setPrintTicket} onCancel={setCancelTarget} onAdvanceStatus={handleAdvanceStatus}/>))}
+        </div>
       </div>
 
       <KotPairingModal open={pairModalOpen} codeInput={codeInput} onCodeChange={setCodeInput} hubInput={hubInput} onHubChange={setHubInput} onCancel={() => setPairModalOpen(false)} onSave={handleSavePairing}/>
