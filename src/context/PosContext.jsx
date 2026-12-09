@@ -208,10 +208,10 @@ export const PosProvider = ({ children }) => {
 
         const syncKot = async () => {
             try {
-                const data = await posApi.bootstrap();
-                if (!data || !Array.isArray(data.kotTickets))
+                const data = await posApi.kotTickets();
+                if (!data || !Array.isArray(data.tickets))
                     return;
-                const clean = data.kotTickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
+                const clean = data.tickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
                 const prev = prevKotSnapshotRef.current;
                 const soundOn = soundEnabledRef.current;
                 let newPending = false;
@@ -251,9 +251,10 @@ export const PosProvider = ({ children }) => {
             pollTimer = window.setTimeout(async () => {
                 if (stopped)
                     return;
-                await syncKot();
+                if (!document.hidden)
+                    await syncKot();
                 schedulePoll();
-            }, connected ? 15000 : 6000);
+            }, connected ? 120000 : 8000);
         };
 
         const connect = () => {

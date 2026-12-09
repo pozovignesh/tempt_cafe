@@ -173,6 +173,18 @@ export async function replaceKotTickets(list) {
 
 /* ------------------------------- bootstrap ------------------------------ */
 
+/** KOT tickets only (small payload for the live sync poll). */
+export async function getKotTickets() {
+  const rows = await allRows('SELECT data_json FROM kot_tickets ORDER BY created_at DESC');
+  return rows.map((r) => {
+    try {
+      return JSON.parse(r.data_json);
+    } catch {
+      return null;
+    }
+  }).filter(Boolean);
+}
+
 export async function getBootstrapData() {
   const results = await db.batch(
     [

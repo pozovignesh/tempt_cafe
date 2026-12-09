@@ -138,6 +138,10 @@ export const posApi = {
   bootstrap() {
     return apiRequest('/api/bootstrap');
   },
+  /** KOT tickets only — small payload for the live sync fallback. */
+  kotTickets() {
+    return apiRequest('/api/kot/tickets');
+  },
   /** Idempotent single-bill upsert used by the offline queue. */
   saveOrder(order) {
     return apiRequest(`/api/orders/${encodeURIComponent(order.id)}`, {

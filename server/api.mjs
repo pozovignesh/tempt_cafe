@@ -7,6 +7,7 @@ import {
   deleteUserRow,
   getBootstrapData,
   getDatabaseStatus,
+  getKotTickets,
   getSalesSummary,
   getUserById,
   getUserByPin,
@@ -267,6 +268,14 @@ export async function handleApi(req, res) {
 
     if (req.method === 'GET' && pathname === '/api/bootstrap') {
       sendJson(res, 200, await getBootstrapData());
+      return true;
+    }
+
+    // Light KOT-only payload for the live sync fallback (a few KB, not the whole database)
+    if (req.method === 'GET' && pathname === '/api/kot/tickets') {
+      const tickets = await getKotTickets();
+      const rev = tickets.reduce((max, t) => Math.max(max, Date.parse(t.updatedAt || t.createdAt || 0) || 0), 0);
+      sendJson(res, 200, { tickets, rev });
       return true;
     }
 
