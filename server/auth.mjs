@@ -4,7 +4,10 @@ import path from 'node:path';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const SECRET_FILE = path.join(DATA_DIR, '.auth-secret');
-const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
+// Sessions must not expire during normal shop use: 90 days by default,
+// override with AUTH_TOKEN_TTL_DAYS (e.g. 3650 for "never log in again").
+const TOKEN_TTL_DAYS = Math.max(1, Number(process.env.AUTH_TOKEN_TTL_DAYS) || 90);
+const TOKEN_TTL_MS = 1000 * 60 * 60 * 24 * TOKEN_TTL_DAYS;
 
 /**
  * Signing secret: AUTH_SECRET env var wins (required on Vercel — read-only FS),
