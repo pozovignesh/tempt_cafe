@@ -3,6 +3,7 @@ import { Button, Card, Col, Form, Input, Modal, Popconfirm, Row, Select, Space, 
 import { DeleteOutlined, EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { authApi } from '../../../js/services/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
+import { useBackClose } from '../../../js/utils/backClose.js';
 
 const ROLE_OPTIONS = [
   { label: 'Owner (Full Access)', value: 'owner' },
@@ -19,6 +20,7 @@ export const StaffUsersCard = () => {
   const [editingUser, setEditingUser] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
+  useBackClose(modalOpen, () => setModalOpen(false));
 
   const loadUsers = useCallback(async () => {
     setLoading(true);

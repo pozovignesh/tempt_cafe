@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Drawer, Space, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { calculateBillTotals, formatCurrency } from '../../../js/utils/billing.js';
+import { useBackClose } from '../../../js/utils/backClose.js';
 
 /** Drawer listing unpaid active KOT tickets so cashiers can recall them into the cart for billing. */
 export const KotRecallDrawer = ({
@@ -12,7 +13,9 @@ export const KotRecallDrawer = ({
   currencySymbol,
   onClose,
   onRecall,
-}) => (
+}) => {
+  useBackClose(open, onClose);
+  return (
   <Drawer open={open} onClose={onClose} title={`Unpaid KOTs (${tickets.length})`} width={360}>
     {tickets.length === 0 ? (
       <div className="pos-mobile-count">No unpaid active KOT tickets.</div>
@@ -56,4 +59,5 @@ export const KotRecallDrawer = ({
       </Space>
     )}
   </Drawer>
-);
+  );
+};

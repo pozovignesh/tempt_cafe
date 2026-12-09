@@ -3,8 +3,11 @@ import { Button, Modal, Space } from 'antd';
 import { PrinterOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { formatCurrency } from '../../../js/utils/billing.js';
+import { useBackClose } from '../../../js/utils/backClose.js';
 /** Thermal printable Day-Close Z-Report preview modal. */
-export const ZReportModal = ({ open, shopName, presetLabel, currencySymbol, report, onClose, }) => (<Modal open={open} onCancel={onClose} title="Day-Close Z-Report" width={440} footer={<Space>
+export const ZReportModal = ({ open, shopName, presetLabel, currencySymbol, report, onClose, }) => {
+    useBackClose(open, onClose);
+    return (<Modal open={open} onCancel={onClose} title="Day-Close Z-Report" width={440} footer={<Space>
         <Button onClick={onClose}>Close</Button>
         <Button type="primary" icon={<PrinterOutlined />} onClick={() => window.print()}>
           Print Z-Report
@@ -87,3 +90,4 @@ export const ZReportModal = ({ open, shopName, presetLabel, currencySymbol, repo
       </div>
     </div>
   </Modal>);
+};

@@ -2,7 +2,9 @@ import React from 'react';
 import { Button, Modal, Space, Tag } from 'antd';
 import { PrinterOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useBackClose } from '../../js/utils/backClose.js';
 export const KotPrintModal = ({ ticket, settings, onClose }) => {
+    useBackClose(Boolean(ticket), onClose);
     if (!ticket)
         return null;
     const widthClass = settings.paperWidth === '80mm' ? 'thermal-receipt--80mm' : 'thermal-receipt--58mm';

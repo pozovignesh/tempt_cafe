@@ -2,6 +2,7 @@ import React from 'react';
 import { Button, Col, Form, Input, Modal, Row, Select, Switch } from 'antd';
 import { UploadOutlined } from '@ant-design/icons';
 import { PRESET_CATEGORY_IMAGES } from '../../../js/utils/images.js';
+import { useBackClose } from '../../../js/utils/backClose.js';
 
 /** Add/Edit Category Master modal with slug auto-fill and icon selection. */
 export const CategoryFormModal = ({
@@ -16,6 +17,7 @@ export const CategoryFormModal = ({
   onSave,
 }) => {
   const watchedImage = Form.useWatch('image', form);
+  useBackClose(open, onCancel);
   return (
   <Modal
     open={open}

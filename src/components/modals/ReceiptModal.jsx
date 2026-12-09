@@ -3,6 +3,7 @@ import { Button, Modal, Segmented, Space, Tag, message } from 'antd';
 import { CopyOutlined, PrinterOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { formatCurrency } from '../../js/utils/billing.js';
+import { useBackClose } from '../../js/utils/backClose.js';
 function buildPlainTextReceipt(order, settings) {
     const sym = settings.currencySymbol;
     const lines = [
@@ -33,6 +34,7 @@ function buildPlainTextReceipt(order, settings) {
 }
 export const ReceiptModal = ({ order, settings, onClose }) => {
     const [paperWidth, setPaperWidth] = useState(settings.paperWidth);
+    useBackClose(Boolean(order), onClose);
     useEffect(() => {
         setPaperWidth(settings.paperWidth);
     }, [settings.paperWidth, order]);

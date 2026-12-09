@@ -1,7 +1,10 @@
 import React from 'react';
 import { Input, Modal, Space, Typography } from 'antd';
+import { useBackClose } from '../../../js/utils/backClose.js';
 /** Modal to configure SignalR Hub URL and Kitchen Pairing Code. */
-export const KotPairingModal = ({ open, codeInput, onCodeChange, hubInput, onHubChange, onCancel, onSave, }) => (<Modal open={open} title="SignalR & Kitchen Pairing Setup" onCancel={onCancel} onOk={onSave} okText="Save & Connect" width={480}>
+export const KotPairingModal = ({ open, codeInput, onCodeChange, hubInput, onHubChange, onCancel, onSave, }) => {
+    useBackClose(open, onCancel);
+    return (<Modal open={open} title="SignalR & Kitchen Pairing Setup" onCancel={onCancel} onOk={onSave} okText="Save & Connect" width={480}>
     <Space direction="vertical" className="w-full" size={12}>
       <Typography.Text type="secondary" className="owner-gate__desc">
         Connect Counter POS and Kitchen Display via ASP.NET Core SignalR Hub, or leave Hub URL
@@ -27,3 +30,4 @@ export const KotPairingModal = ({ open, codeInput, onCodeChange, hubInput, onHub
       </div>
     </Space>
   </Modal>);
+};

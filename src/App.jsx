@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useBackClose } from './js/utils/backClose.js';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, Drawer, theme, message } from 'antd';
 import { AppstoreOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, SettingOutlined, ShopOutlined, SnippetsOutlined, } from '@ant-design/icons';
@@ -68,6 +69,7 @@ const AppShell = () => {
         return matched?.key || visibleNavItems[0]?.key || 'pos';
     }, [visibleNavItems, location.pathname]);
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    useBackClose(mobileNavOpen, () => setMobileNavOpen(false));
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         try {
             return localStorage.getItem('temptcafe_sidebar_collapsed') === '1';

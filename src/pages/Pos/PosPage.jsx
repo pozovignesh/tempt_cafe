@@ -10,6 +10,7 @@ import { KotRecallDrawer } from './components/KotRecallDrawer.jsx';
 import { PosCartPanel } from './components/PosCartPanel.jsx';
 import { PosCatalog } from './components/PosCatalog.jsx';
 import { resolveCatalogLayout } from '../../js/utils/catalogLayouts.js';
+import { useBackClose } from '../../js/utils/backClose.js';
 import '../../styles/pos.scss';
 export const PosPage = () => {
     const { settings, categories, menu, heldOrders, kotTickets, sendKot, linkKotBill, completeOrder, holdOrder, removeHeldOrder, } = usePos();
@@ -40,6 +41,9 @@ export const PosPage = () => {
     const [receiptOrder, setReceiptOrder] = useState(null);
     const [kotTicketPreview, setKotTicketPreview] = useState(null);
     const sym = settings.currencySymbol;
+    // Back button closes the open bill drawer or table picker first.
+    useBackClose(mobileCartOpen, () => setMobileCartOpen(false));
+    useBackClose(kotTableModalOpen, () => setKotTableModalOpen(false));
     useEffect(() => {
         const onKeyDown = (e) => {
             const target = e.target;

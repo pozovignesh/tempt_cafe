@@ -4,9 +4,11 @@ import { PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../../js/utils/billing.js';
 import { roundMoney } from '../../../js/utils/billing.js';
 import { PRESET_ITEM_IMAGES } from '../../../js/utils/images.js';
+import { useBackClose } from '../../../js/utils/backClose.js';
 /** Multi-tab Add/Edit Product Master modal covering info, pricing, inventory, and modifiers. */
 export const ProductFormModal = ({ open, editingProduct, form, currencySymbol, categoryNames, uploadingImage = false, imageInputRef, onImageUpload, onCancel, onSave, }) => {
     const [activeTab, setActiveTab] = useState('basic');
+    useBackClose(open, onCancel);
     const watchedPrice = Form.useWatch('price', form);
     const watchedCost = Form.useWatch('costPrice', form);
     const watchedTrackStock = Form.useWatch('trackStock', form);
