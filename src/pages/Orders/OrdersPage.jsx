@@ -12,7 +12,7 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { usePos } from '../../context/PosContext.jsx';
-import { formatCurrency } from '../../js/utils/billing.js';
+import { formatCurrency, shortBillNo } from '../../js/utils/billing.js';
 import { exportCsv } from '../../js/utils/csv.js';
 import { ReceiptModal } from '../../components/modals/ReceiptModal.jsx';
 import { VoidOrderModal } from './components/VoidOrderModal.jsx';
@@ -52,6 +52,7 @@ export const OrdersPage = () => {
             if (!q)
                 return true;
             return (o.billNo.toLowerCase().includes(q) ||
+                shortBillNo(o.billNo).toLowerCase().includes(q) ||
                 (o.customerName?.toLowerCase().includes(q) ?? false) ||
                 (o.customerPhone?.toLowerCase().includes(q) ?? false) ||
                 (o.tableNo?.toLowerCase().includes(q) ?? false));
@@ -153,7 +154,7 @@ export const OrdersPage = () => {
             dataIndex: 'billNo',
             key: 'billNo',
             render: (val, rec) => (<div className="orders-bill">
-          <Typography.Text strong>{val}</Typography.Text>
+          <Typography.Text strong title={val}>{shortBillNo(val)}</Typography.Text>
           <span className="orders-bill__time">{dayjs(rec.createdAt).format('DD MMM, hh:mm A')}</span>
         </div>),
         },
@@ -280,7 +281,7 @@ export const OrdersPage = () => {
             {filtered.map((rec) => (<div className="orders-item" key={rec.id}>
                 <div className="orders-item__top">
                   <div>
-                    <strong className="orders-item__bill">{rec.billNo}</strong>
+                    <strong className="orders-item__bill" title={rec.billNo}>{shortBillNo(rec.billNo)}</strong>
                     <div className="orders-item__time">{dayjs(rec.createdAt).format('DD MMM, hh:mm A')}</div>
                   </div>
                   {statusTag(rec)}

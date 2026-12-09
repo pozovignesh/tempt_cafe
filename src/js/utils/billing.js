@@ -43,20 +43,25 @@ export function calculateBillTotals(items, discountType, discountValue, enableTa
         total,
     };
 }
-/** Generate sequential daily bill number: TC-YYYYMMDD-001 */
+/** Generate sequential bill number: TC-001, TC-002, ... (global, short) */
 export function generateBillNo(existingOrders) {
-    const todayStr = dayjs().format('YYYYMMDD');
-    const prefix = `TC-${todayStr}-`;
     let maxSeq = 0;
-    for (const order of existingOrders) {
-        if (order.billNo.startsWith(prefix)) {
-            const seq = Number.parseInt(order.billNo.slice(prefix.length), 10);
+    for (const order of existingOrders || []) {
+        const m = String(order?.billNo ?? '').match(/(\d+)$/);
+        if (m) {
+            const seq = Number.parseInt(m[1], 10);
             if (Number.isFinite(seq) && seq > maxSeq) {
                 maxSeq = seq;
             }
         }
     }
-    return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+    return `TC-${String(maxSeq + 1).padStart(3, '0')}`;
+}
+/** Short display form of a bill number: trailing digits with a # prefix. */
+export function shortBillNo(billNo) {
+    if (!billNo) return '';
+    const m = String(billNo).match(/(\d+)$/);
+    return m ? `#${m[1]}` : String(billNo);
 }
 export function generateKotNo(existingKots) {
     const today = dayjs();

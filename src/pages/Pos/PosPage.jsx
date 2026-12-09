@@ -2,7 +2,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { Badge, Button, Drawer, Modal, Space, message } from 'antd';
 import { ShoppingCartOutlined } from '@ant-design/icons';
 import { usePos } from '../../context/PosContext.jsx';
-import { calculateBillTotals, formatCurrency, roundMoney } from '../../js/utils/billing.js';
+import { calculateBillTotals, formatCurrency, roundMoney, shortBillNo } from '../../js/utils/billing.js';
 import { KotPrintModal } from '../../components/modals/KotPrintModal.jsx';
 import { ReceiptModal } from '../../components/modals/ReceiptModal.jsx';
 import { HeldOrdersDrawer } from './components/HeldOrdersDrawer.jsx';
@@ -323,7 +323,7 @@ export const PosPage = () => {
         }
         setMobileCartOpen(false);
         setReceiptOrder(saved);
-        message.success(`Bill ${saved.billNo} completed!`);
+        message.success(`Bill ${shortBillNo(saved.billNo)} completed!`);
     };
     const changeDue = paymentMethod === 'cash' && cashReceived !== undefined
         ? Math.max(0, roundMoney(cashReceived - totals.total))
