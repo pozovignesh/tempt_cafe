@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useBackClose } from './js/utils/backClose.js';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { App as AntdApp, ConfigProvider, Drawer, theme, message } from 'antd';
@@ -12,13 +12,22 @@ import { MobileTopbar } from './components/layout/MobileTopbar.jsx';
 import { SidebarNav } from './components/layout/SidebarNav.jsx';
 import { ModePickerPage } from './pages/Start/ModePickerPage.jsx';
 import { LoginPage } from './pages/Auth/LoginPage.jsx';
-import { PosPage } from './pages/Pos/PosPage.jsx';
-import { KotPage } from './pages/Kot/KotPage.jsx';
-import { OrdersPage } from './pages/Orders/OrdersPage.jsx';
-import { MenuPage } from './pages/Menu/MenuPage.jsx';
-import { ReportsPage } from './pages/Reports/ReportsPage.jsx';
-import { SettingsPage } from './pages/Settings/SettingsPage.jsx';
-import { SalesDashboardPage } from './pages/Dashboard/SalesDashboardPage.jsx';
+// Pages load in their own chunk, so one heavy screen (e.g. charts) does not slow the others.
+const lazyPage = (load, name) => lazy(() => load().then((mod) => ({ default: mod[name] })));
+const loadPosPage = () => import('./pages/Pos/PosPage.jsx');
+const loadKotPage = () => import('./pages/Kot/KotPage.jsx');
+const loadOrdersPage = () => import('./pages/Orders/OrdersPage.jsx');
+const loadMenuPage = () => import('./pages/Menu/MenuPage.jsx');
+const loadReportsPage = () => import('./pages/Reports/ReportsPage.jsx');
+const loadSettingsPage = () => import('./pages/Settings/SettingsPage.jsx');
+const loadDashboardPage = () => import('./pages/Dashboard/SalesDashboardPage.jsx');
+const PosPage = lazyPage(loadPosPage, 'PosPage');
+const KotPage = lazyPage(loadKotPage, 'KotPage');
+const OrdersPage = lazyPage(loadOrdersPage, 'OrdersPage');
+const MenuPage = lazyPage(loadMenuPage, 'MenuPage');
+const ReportsPage = lazyPage(loadReportsPage, 'ReportsPage');
+const SettingsPage = lazyPage(loadSettingsPage, 'SettingsPage');
+const SalesDashboardPage = lazyPage(loadDashboardPage, 'SalesDashboardPage');
 import { deriveThemeCssVars, resolveThemeConfig } from './js/utils/themes.js';
 const NAV_ITEMS = [
     { key: 'pos', path: '/pos', label: 'POS Billing', icon: <ShopOutlined />, roles: ['owner', 'cashier'] },
@@ -116,6 +125,20 @@ const AppShell = () => {
             wireframe: false,
         },
     }), [resolvedTheme, cssVars]);
+    // Warm the page chunks in the background, so a tap opens the next screen at once.
+    useEffect(() => {
+        if (!user)
+            return undefined;
+        const timer = window.setTimeout(() => {
+            void loadPosPage();
+            void loadKotPage();
+            void loadOrdersPage();
+            void loadMenuPage();
+            void loadReportsPage();
+            void loadSettingsPage();
+        }, 1200);
+        return () => window.clearTimeout(timer);
+    }, [user]);
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const pairParam = params.get('pair')?.trim().toUpperCase();
@@ -247,6 +270,7 @@ const AppShell = () => {
             <MobileTopbar shopName={settings.shopName} activeLabel={activeLabel} showKotPill={activeTab !== 'kot'} activeKotCount={activeKotCount} syncStatus={syncStatus} onOpenMenu={() => setMobileNavOpen(true)} onOpenKot={() => navigate('/kot')}/>
 
             <main className="app-main">
+              <Suspense fallback={<Loader variant="page"/>}>
               <Routes>
                 <Route path="/mode" element={<ModePickerPage user={user} onSelectMode={handleSelectMode} onLogout={handleLogout}/>}/>
                 <Route path="/login" element={<Navigate to={defaultRoute} replace/>}/>
@@ -260,6 +284,7 @@ const AppShell = () => {
                 <Route path="/settings" element={canAccess('settings') ? <SettingsPage /> : <Navigate to={defaultRoute} replace/>}/>
                 <Route path="*" element={<Navigate to={defaultRoute} replace/>}/>
               </Routes>
+              </Suspense>
             </main>
           </div>
 
