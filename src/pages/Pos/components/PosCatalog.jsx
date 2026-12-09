@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import { Input, Segmented } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../../js/utils/billing.js';
@@ -33,7 +33,66 @@ const MenuTile = memo(({ item, qty, image, currencySymbol, onSelectItem }) => {
     </button>);
 });
 /** Left-hand POS catalog panel: search toolbar, category strip, and product tiles. */
-export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter, onDietFilterChange, posCategories, categories, selectedCategory, onSelectCategory, filteredMenu, qtyByItemId, currencySymbol, onSelectItem, layout = 'classic', }) => (<div className={`pos-catalog pos-catalog--${layout}`}>
+export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter, onDietFilterChange, posCategories, categories, selectedCategory, onSelectCategory, filteredMenu, qtyByItemId, currencySymbol, onSelectItem, layout = 'classic', }) => {
+    const stripRef = useRef(null);
+    const suppressClickRef = useRef(false);
+    // Mouse wheel over the category strip scrolls it sideways.
+    useEffect(() => {
+        const strip = stripRef.current;
+        if (!strip)
+            return;
+        const onWheel = (e) => {
+            if (strip.scrollWidth <= strip.clientWidth + 1)
+                return;
+            const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+            if (!delta)
+                return;
+            e.preventDefault();
+            strip.scrollLeft += delta;
+        };
+        strip.addEventListener('wheel', onWheel, { passive: false });
+        return () => strip.removeEventListener('wheel', onWheel);
+    }, []);
+    // Press and drag with the mouse to scroll the strip. A drag must not select a category.
+    const onStripPointerDown = (e) => {
+        const strip = stripRef.current;
+        if (!strip || e.pointerType === 'touch' || e.button !== 0)
+            return;
+        if (strip.scrollWidth <= strip.clientWidth + 1)
+            return;
+        const startX = e.clientX;
+        const startLeft = strip.scrollLeft;
+        let moved = false;
+        suppressClickRef.current = false;
+        strip.classList.add('pos-catalog__categories--dragging');
+        const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            if (!moved && Math.abs(dx) < 6)
+                return;
+            moved = true;
+            ev.preventDefault();
+            strip.scrollLeft = startLeft - dx;
+        };
+        const onUp = () => {
+            strip.classList.remove('pos-catalog__categories--dragging');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            if (moved)
+                suppressClickRef.current = true;
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+    };
+    const onStripClickCapture = (e) => {
+        if (!suppressClickRef.current)
+            return;
+        suppressClickRef.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+    };
+    return (<div className={`pos-catalog pos-catalog--${layout}`}>
     <div className="pos-catalog__toolbar">
       <Input ref={searchRef} className="pos-catalog__search" prefix={<SearchOutlined className="pos-search-icon"/>} placeholder="Search item or category (F2 /)" allowClear value={search} onChange={(e) => onSearchChange(e.target.value)}/>
       <Segmented value={dietFilter} onChange={(v) => onDietFilterChange(v)} options={[
@@ -43,7 +102,7 @@ export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter,
     ]}/>
     </div>
 
-    <div className="pos-catalog__categories">
+    <div className="pos-catalog__categories" ref={stripRef} onPointerDown={onStripPointerDown} onClickCapture={onStripClickCapture}>
       {posCategories.map((cat) => (<button key={cat} type="button" className={`cat-card ${selectedCategory === cat ? 'cat-card--active' : ''}`} onClick={() => onSelectCategory(cat)}>
           <img src={getCategoryImage(cat, categories)} alt={cat} className="cat-card__img" decoding="async"/>
           <span className="cat-card__name">{cat}</span>
@@ -55,4 +114,5 @@ export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter,
         {filteredMenu.map((item) => (<MenuTile key={item.id} item={item} qty={qtyByItemId.get(item.id) ?? 0} image={getItemImage(item, categories)} currencySymbol={currencySymbol} onSelectItem={onSelectItem}/>))}
       </div>
     </div>
-  </div>));
+  </div>);
+});

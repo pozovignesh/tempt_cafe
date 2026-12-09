@@ -41,9 +41,18 @@
     background-color: $bg-surface;
     flex-shrink: 0;
     scrollbar-width: none;
+    cursor: grab;
+    overscroll-behavior-x: contain;
+    -webkit-user-select: none;
+    user-select: none;
 
     &::-webkit-scrollbar {
       display: none;
+    }
+
+    &--dragging {
+      cursor: grabbing;
+      scroll-behavior: auto;
     }
   }
 
