@@ -9,6 +9,8 @@ import { BackupRestoreCard } from './components/BackupRestoreCard.jsx';
 import { ShopProfileFormCard } from './components/ShopProfileFormCard.jsx';
 import { StaffUsersCard } from './components/StaffUsersCard.jsx';
 import { ThemeSettingsCard } from './components/ThemeSettingsCard.jsx';
+import { CatalogLayoutCard } from './components/CatalogLayoutCard.jsx';
+import { DEFAULT_CATALOG_LAYOUT } from '../../js/utils/catalogLayouts.js';
 export const SettingsPage = () => {
     const { settings, dbStatus, refreshFromDb, updateSettings, restoreBackup, resetDemo } = usePos();
     const [form] = Form.useForm();
@@ -74,6 +76,16 @@ export const SettingsPage = () => {
             updateSettings({ ...settings, theme: DEFAULT_THEME });
             message.success('Theme reset to Classic Mono');
         }} onUpdateTheme={updateTheme}/>
+        </Col>
+
+        <Col xs={24}>
+          <CatalogLayoutCard layout={settings.catalogLayout} onChange={(id) => {
+            updateSettings({ ...settings, catalogLayout: id });
+            message.success(`Layout applied`);
+        }} onReset={() => {
+            updateSettings({ ...settings, catalogLayout: DEFAULT_CATALOG_LAYOUT });
+            message.success('Layout reset to Classic Grid');
+        }}/>
         </Col>
 
         <Col xs={24} lg={15}>

@@ -4,7 +4,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { formatCurrency } from '../../../js/utils/billing.js';
 import { getCategoryImage, getItemImage } from '../../../js/utils/images.js';
 /** Left-hand POS catalog panel: search toolbar, category strip, and product tiles. */
-export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter, onDietFilterChange, posCategories, categories, selectedCategory, onSelectCategory, filteredMenu, qtyByItemId, currencySymbol, onSelectItem, }) => (<div className="pos-catalog">
+export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter, onDietFilterChange, posCategories, categories, selectedCategory, onSelectCategory, filteredMenu, qtyByItemId, currencySymbol, onSelectItem, layout = 'classic', }) => (<div className={`pos-catalog pos-catalog--${layout}`}>
     <div className="pos-catalog__toolbar">
       <Input ref={searchRef} className="pos-catalog__search" prefix={<SearchOutlined className="pos-search-icon"/>} placeholder="Search item or category (F2 /)" allowClear value={search} onChange={(e) => onSearchChange(e.target.value)}/>
       <Segmented value={dietFilter} onChange={(v) => onDietFilterChange(v)} options={[
