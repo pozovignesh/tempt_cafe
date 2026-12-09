@@ -249,7 +249,6 @@
   min-width: 0;
   padding: 10px;
   background-color: $bg-elevated;
-  border: 1px solid $border-color;
   border-radius: $radius-md;
   min-height: 220px;
 
@@ -259,7 +258,6 @@
     justify-content: space-between;
     gap: 8px;
     padding-bottom: 8px;
-    border-bottom: 1px solid $border-strong;
   }
 
   &__title {
@@ -282,7 +280,6 @@
     padding: 0 6px;
     border-radius: $radius-sm;
     background-color: $bg-surface;
-    border: 1px solid $border-color;
     color: $text-primary;
     font-size: 12px;
     font-weight: 700;
@@ -301,7 +298,6 @@
   &__empty {
     padding: 18px 8px;
     background-color: $bg-surface;
-    border: 1px dashed $border-color;
     border-radius: $radius-sm;
   }
 
@@ -312,11 +308,11 @@
     color: $accent-text;
   }
 
-  &--pending { border-top: 3px solid #f59e0b; }
-  &--preparing { border-top: 3px solid #3b82f6; }
-  &--ready { border-top: 3px solid #22c55e; }
-  &--served { border-top: 3px solid #94a3b8; }
-  &--cancelled { border-top: 3px solid #ef4444; }
+  &--pending { background-color: rgba(245, 158, 11, 0.05); }
+  &--preparing { background-color: rgba(59, 130, 246, 0.05); }
+  &--ready { background-color: rgba(34, 197, 94, 0.05); }
+  &--served { background-color: rgba(148, 163, 184, 0.06); }
+  &--cancelled { background-color: rgba(239, 68, 68, 0.05); }
 }
 
 .kot-card {
@@ -338,11 +334,11 @@
   height: auto;
   display: flex;
   flex-direction: column;
-  border-color: $border-color;
+  border: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 
   &--overdue {
-    border-color: #ef4444 !important;
-    border-width: 2px !important;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
     animation: kot-pulse 1.6s ease-in-out infinite;
   }
 
@@ -350,7 +346,6 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: 10px;
   }
 
@@ -358,9 +353,26 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding-bottom: 8px;
-    border-bottom: 1px solid $border-color;
-    margin-bottom: 8px;
+    gap: 8px;
+  }
+
+  &__ident {
+    min-width: 0;
+  }
+
+  &__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  &__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
   }
 
   &__no {
@@ -394,7 +406,9 @@
 
   &__elapsed {
     font-size: 11px;
+    font-weight: 600;
     color: $text-muted;
+    white-space: nowrap;
   }
 
   &__items {
@@ -411,7 +425,6 @@
     padding: 6px 8px;
     background-color: $bg-elevated;
     border-radius: $radius-sm;
-    border: 1px solid $border-color;
   }
 
   &__item-name {
