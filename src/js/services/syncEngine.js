@@ -1,8 +1,12 @@
 import { posApi } from './api.js';
 import {
+  addPendingKot,
   addPendingOrder,
+  countPendingKots,
   countPendingOrders,
+  deletePendingKot,
   deletePendingOrder,
+  listPendingKots,
   listPendingOrders,
 } from './offlineQueue.js';
 
@@ -40,7 +44,7 @@ function setStatus(patch) {
 }
 
 async function refreshPending() {
-  const pending = await countPendingOrders();
+  const pending = (await countPendingOrders()) + (await countPendingKots());
   setStatus({ pending });
   return pending;
 }
@@ -61,7 +65,7 @@ function scheduleRetry() {
   }, delay);
 }
 
-/** Push every queued bill to the server, one idempotent PUT per bill. */
+/** Push every queued bill and KOT ticket to the server, one idempotent PUT each. */
 export async function flushQueue() {
   if (flushing) return 0;
   if (!status.online) {
@@ -72,28 +76,45 @@ export async function flushQueue() {
   flushing = true;
   let synced = 0;
   try {
-    const pending = await listPendingOrders();
-    if (pending.length === 0) {
+    const pendingOrders = await listPendingOrders();
+    const pendingKots = await listPendingKots();
+    const total = pendingOrders.length + pendingKots.length;
+    if (total === 0) {
       setStatus({ state: 'synced', pending: 0 });
       clearRetry();
       retryDelay = RETRY_MIN_MS;
       return 0;
     }
 
-    setStatus({ state: 'syncing', pending: pending.length, error: '' });
+    setStatus({ state: 'syncing', pending: total, error: '' });
 
-    for (const order of pending) {
+    let failed = false;
+    for (const order of pendingOrders) {
+      if (failed) break;
       try {
         await posApi.saveOrder(order);
         await deletePendingOrder(order.id);
         synced += 1;
       } catch (err) {
+        failed = true;
         setStatus({ error: err?.message || 'Sync failed' });
-        break;
+      }
+    }
+    if (!failed) {
+      for (const ticket of pendingKots) {
+        if (failed) break;
+        try {
+          await posApi.saveKotTicket(ticket);
+          await deletePendingKot(ticket.id);
+          synced += 1;
+        } catch (err) {
+          failed = true;
+          setStatus({ error: err?.message || 'Sync failed' });
+        }
       }
     }
 
-    const remaining = await countPendingOrders();
+    const remaining = (await countPendingOrders()) + (await countPendingKots());
     if (remaining === 0) {
       setStatus({ state: 'synced', pending: 0, lastSyncAt: new Date().toISOString() });
       clearRetry();
@@ -119,6 +140,18 @@ export async function queueOrder(order) {
     await addPendingOrder(order);
   } catch {
     // IndexedDB unavailable — the bill still lives in the local app state.
+  }
+  await refreshPending();
+  if (status.online) void flushQueue();
+}
+
+/** Queue one KOT ticket locally and try to push it to the cloud right away. */
+export async function queueKot(ticket) {
+  if (!ticket?.id) return;
+  try {
+    await addPendingKot(ticket);
+  } catch {
+    // IndexedDB unavailable — the ticket still lives in the local app state.
   }
   await refreshPending();
   if (status.online) void flushQueue();

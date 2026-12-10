@@ -24,7 +24,12 @@ const KOT_COLUMNS = [
     { status: 'cancelled', title: 'Cancelled' },
 ];
 export const KotPage = () => {
-    const { settings, updateSettings, kotTickets, reconnectKotSignalR, updateKotStatus, } = usePos();
+    const { settings, updateSettings, kotTickets, reconnectKotSignalR, updateKotStatus, refreshFromDb, } = usePos();
+    // Pull the latest tickets from the server when the kitchen screen opens,
+    // so a device never waits for the next poll to see new KOTs.
+    useEffect(() => {
+        void refreshFromDb();
+    }, [refreshFromDb]);
     const [stationFilter, setStationFilter] = useState('All');
     const [nowTick, setNowTick] = useState(() => Date.now());
     const [printTicket, setPrintTicket] = useState(null);

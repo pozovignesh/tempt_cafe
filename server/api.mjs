@@ -24,6 +24,7 @@ import {
   resetDatabaseToDemo,
   saveSettingsRow,
   seedIfEmpty,
+  upsertKotTicket,
   upsertCompany,
   upsertOrder,
   upsertUser,
@@ -316,6 +317,23 @@ export async function handleApi(req, res) {
       }
       await upsertOrder(order);
       sendJson(res, 200, { ok: true, id: orderId });
+      return true;
+    }
+
+    // Single-KOT upsert: one ticket per request, so two devices never wipe
+    // each other's tickets the way a full-list replace would.
+    if (req.method === 'PUT' && pathname.startsWith('/api/kot/tickets/')) {
+      const ticketId = decodeURIComponent(pathname.slice('/api/kot/tickets/'.length));
+      const body = await readJsonBody(req);
+      const ticket = body?.data;
+      if (!ticketId || !ticket || typeof ticket !== 'object' || ticket.id !== ticketId) {
+        sendJson(res, 400, { error: 'KOT payload with matching id is required' });
+        return true;
+      }
+      await upsertKotTicket(ticket);
+      const pair = String(url.searchParams.get('pair') || '').trim().toUpperCase();
+      if (pair) broadcastKot(pair, { type: 'KOT_CREATED', ticket });
+      sendJson(res, 200, { ok: true, id: ticketId });
       return true;
     }
 

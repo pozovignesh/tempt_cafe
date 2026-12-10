@@ -12,27 +12,18 @@ function resolveApiBase() {
     .trim()
     .replace(/\/+$/, '');
   if (fromEnv) return fromEnv;
-  if (typeof window === 'undefined') return '';
-
-  const { hostname, protocol } = window.location;
-  const isLocal =
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '[::1]' ||
-    protocol === 'file:' ||
-    protocol === 'capacitor:' ||
-    /^(10|127)\./.test(hostname) ||
-    /^192\.168\./.test(hostname) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(hostname);
-
-  return isLocal ? '' : HOSTED_API_BASE;
+  // Cloud-first: every device (this PC, LAN phone, or a phone 500 km away)
+  // talks to the same hosted server, so a KOT sent anywhere shows everywhere.
+  // For local development against a local server, build/run with
+  // VITE_API_BASE=http://localhost:4000 instead.
+  return HOSTED_API_BASE;
 }
 
 const API_BASE = resolveApiBase();
 
-function apiUrl(path) {
-  if (!API_BASE || !path.startsWith('/api/')) return path;
-  return `${API_BASE}${path}`;
+function apiUrl(path, base = API_BASE) {
+  if (!base || !path.startsWith('/api/')) return path;
+  return `${base}${path}`;
 }
 
 export function getStoredAuthToken() {
@@ -55,7 +46,7 @@ export function setStoredAuthToken(token) {
   }
 }
 
-async function apiRequest(path, options = {}) {
+async function apiRequest(path, options = {}, base = API_BASE) {
   const token = getStoredAuthToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -67,7 +58,7 @@ async function apiRequest(path, options = {}) {
 
   let res;
   try {
-    res = await fetch(apiUrl(path), {
+    res = await fetch(apiUrl(path, base), {
       cache: 'no-store',
       ...options,
       headers,
@@ -80,9 +71,26 @@ async function apiRequest(path, options = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    const error = new Error(data.error || `Request failed (${res.status})`);
+    error.status = res.status;
+    throw error;
   }
   return data;
+}
+
+/**
+ * Cloud-first request with a same-origin fallback: if the hosted server is
+ * unreachable (network error only — never on a 401), retry against the
+ * server this page was served from. Keeps the counter working if the
+ * hosted backend has a short outage while opening the app locally.
+ */
+async function apiRequestWithFallback(path, options = {}) {
+  try {
+    return await apiRequest(path, options);
+  } catch (err) {
+    if (!err?.isNetworkError || !API_BASE) throw err;
+    return apiRequest(path, options, '');
+  }
 }
 
 export const authApi = {
@@ -140,7 +148,17 @@ export const posApi = {
   },
   /** KOT tickets only — small payload for the live sync fallback. */
   kotTickets() {
-    return apiRequest('/api/kot/tickets');
+    return apiRequestWithFallback('/api/kot/tickets');
+  },
+  /** One KOT upsert (new ticket or status change), idempotent by ticket id. */
+  saveKotTicket(ticket, params) {
+    const query = params && Object.keys(params).length
+      ? `?${new URLSearchParams(params).toString()}`
+      : '';
+    return apiRequestWithFallback(`/api/kot/tickets/${encodeURIComponent(ticket.id)}${query}`, {
+      method: 'PUT',
+      body: JSON.stringify({ data: ticket }),
+    });
   },
   /** Idempotent single-bill upsert used by the offline queue. */
   saveOrder(order) {

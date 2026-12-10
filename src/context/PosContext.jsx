@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { posApi, kotEventsUrl, getStoredAuthToken } from '../js/services/api.js';
 import { posStorage } from '../js/services/storage.js';
 import { KotRealtimeClient, playKotChime, playKotChimeKitchen, } from '../js/services/kotRealtime.js';
-import { getSyncStatus, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
+import { getSyncStatus, queueKot, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
 import { calculateBillTotals, createId, generateBillNo, generateKotNo, roundMoney, } from '../js/utils/billing.js';
 import { useAuth } from './AuthContext.jsx';
 const PosContext = createContext(null);
@@ -53,8 +53,11 @@ export const PosProvider = ({ children }) => {
                 setHeldOrders(posStorage.loadHeldOrders());
             }
             if (Array.isArray(data.kotTickets)) {
-                posStorage.saveKots(data.kotTickets);
-                setKotTickets(posStorage.loadKots());
+                const merged = mergeKotTickets(data.kotTickets);
+                posStorage.saveKots(merged);
+                kotTicketsRef.current = merged;
+                prevKotSnapshotRef.current = new Map(merged.map((k) => [k.id, k.status]));
+                setKotTickets(merged);
             }
             setDbStatus('connected');
             return true;
@@ -63,7 +66,7 @@ export const PosProvider = ({ children }) => {
             setDbStatus('offline');
             return false;
         }
-    }, []);
+    }, [mergeKotTickets]);
     useEffect(() => {
         if (!user)
             return;
@@ -80,35 +83,58 @@ export const PosProvider = ({ children }) => {
     const prevKotSnapshotRef = useRef(new Map(kotTickets.map((k) => [k.id, k.status])));
     const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
     soundEnabledRef.current = settings.kotSoundEnabled ?? true;
+    // Merge cloud tickets into the local list by id (newest updatedAt wins).
+    // Devices never wipe each other's tickets: a ticket only seen locally
+    // (e.g. sent while offline) stays on screen until the cloud confirms it.
+    const mergeKotTickets = useCallback((incoming) => {
+        if (!Array.isArray(incoming))
+            return [];
+        const byId = new Map();
+        for (const t of kotTicketsRef.current) {
+            if (t && typeof t.id === 'string')
+                byId.set(t.id, t);
+        }
+        for (const t of incoming) {
+            if (!t || typeof t !== 'object' || typeof t.id !== 'string')
+                continue;
+            const current = byId.get(t.id);
+            if (!current) {
+                byId.set(t.id, t);
+            }
+            else {
+                const incomingTime = Date.parse(t.updatedAt || t.createdAt || 0) || 0;
+                const currentTime = Date.parse(current.updatedAt || current.createdAt || 0) || 0;
+                if (incomingTime >= currentTime)
+                    byId.set(t.id, t);
+            }
+        }
+        return [...byId.values()].sort((a, b) => (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0));
+    }, []);
     const applyKotSync = useCallback((tickets) => {
         if (!Array.isArray(tickets))
             return;
-        const clean = tickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
-        const prev = prevKotSnapshotRef.current;
-        const soundOn = soundEnabledRef.current;
-        let newPending = false;
-        let newReady = false;
-        for (const t of clean) {
-            const oldStatus = prev.get(t.id);
-            if (oldStatus === undefined) {
-                if (t.status === 'pending')
-                    newPending = true;
-            }
-            else if (oldStatus !== t.status && t.status === 'ready') {
-                newReady = true;
-            }
-        }
-        prevKotSnapshotRef.current = new Map(clean.map((t) => [t.id, t.status]));
-        kotTicketsRef.current = clean;
-        posStorage.saveKots(clean);
-        setKotTickets(clean);
-        if (soundOn) {
-            if (newPending)
-                playKotChimeKitchen();
-            if (newReady)
-                playKotChime();
-        }
-    }, []);
+        const merged = mergeKotTickets(tickets);
+                const prev = prevKotSnapshotRef.current;
+                const soundOn = soundEnabledRef.current;
+                let newPending = false;
+                let newReady = false;
+                for (const t of merged) {
+                    const oldStatus = prev.get(t.id);
+                    if (oldStatus === undefined) {
+                        if (t.status === 'pending') newPending = true;
+                    } else if (oldStatus !== t.status && t.status === 'ready') {
+                        newReady = true;
+                    }
+                }
+                prevKotSnapshotRef.current = new Map(merged.map((t) => [t.id, t.status]));
+                kotTicketsRef.current = merged;
+                posStorage.saveKots(merged);
+                setKotTickets(merged);
+                if (soundOn) {
+                    if (newPending) playKotChimeKitchen();
+                    if (newReady) playKotChime();
+                }
+    }, [mergeKotTickets]);
     const realtimeRef = useRef(null);
     // Sync cross-tab localStorage writes automatically when paired on same terminal
     useEffect(() => {
@@ -117,8 +143,9 @@ export const PosProvider = ({ children }) => {
                 try {
                     const parsed = JSON.parse(e.newValue);
                     if (Array.isArray(parsed)) {
-                        const clean = parsed.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
+                        const clean = mergeKotTickets(parsed);
                         kotTicketsRef.current = clean;
+                        prevKotSnapshotRef.current = new Map(clean.map((k) => [k.id, k.status]));
                         setKotTickets(clean);
                     }
                 }
@@ -129,7 +156,7 @@ export const PosProvider = ({ children }) => {
         };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
-    }, []);
+    }, [mergeKotTickets]);
     // Initialize SignalR / BroadcastChannel KOT pairing client
     useEffect(() => {
         const client = new KotRealtimeClient({
@@ -145,6 +172,7 @@ export const PosProvider = ({ children }) => {
                         return prev;
                     const next = [incoming, ...prev];
                     kotTicketsRef.current = next;
+                    prevKotSnapshotRef.current = new Map(next.map((k) => [k.id, k.status]));
                     posStorage.saveKots(next);
                     return next;
                 });
@@ -171,6 +199,7 @@ export const PosProvider = ({ children }) => {
                         }
                         : k);
                     kotTicketsRef.current = next;
+                    prevKotSnapshotRef.current = new Map(next.map((k) => [k.id, k.status]));
                     posStorage.saveKots(next);
                     return next;
                 });
@@ -211,35 +240,7 @@ export const PosProvider = ({ children }) => {
                 const data = await posApi.kotTickets();
                 if (!data || !Array.isArray(data.tickets))
                     return;
-                const clean = data.tickets.filter((k) => Boolean(k && typeof k === 'object' && typeof k.id === 'string'));
-                const prev = prevKotSnapshotRef.current;
-                const soundOn = soundEnabledRef.current;
-                let newPending = false;
-                let newReady = false;
-                for (const t of clean) {
-                    const oldStatus = prev.get(t.id);
-                    if (oldStatus === undefined) {
-                        if (t.status === 'pending')
-                            newPending = true;
-                    }
-                    else if (oldStatus !== t.status && t.status === 'ready') {
-                        newReady = true;
-                    }
-                }
-                prevKotSnapshotRef.current = new Map(clean.map((t) => [t.id, t.status]));
-                const prevArr = kotTicketsRef.current;
-                const changed = clean.length !== prevArr.length || clean.some((t, i) => t.status !== prevArr[i]?.status || t.updatedAt !== prevArr[i]?.updatedAt);
-                if (changed) {
-                    kotTicketsRef.current = clean;
-                    posStorage.saveKots(clean);
-                    setKotTickets(clean);
-                    if (soundOn) {
-                        if (newPending)
-                            playKotChimeKitchen();
-                        if (newReady)
-                            playKotChime();
-                    }
-                }
+                applyKotSync(data.tickets);
             }
             catch {
                 // Offline: keep the local tickets and retry on the next tick
@@ -254,7 +255,7 @@ export const PosProvider = ({ children }) => {
                 if (!document.hidden)
                     await syncKot();
                 schedulePoll();
-            }, connected ? 120000 : 8000);
+            }, connected ? 8000 : 4000);
         };
 
         const connect = () => {
@@ -529,7 +530,7 @@ export const PosProvider = ({ children }) => {
         const next = [createdTicket, ...kotTicketsRef.current];
         kotTicketsRef.current = next;
         posStorage.saveKots(next);
-        syncDb('kotTickets', next, { pair: settings.kotPairingCode || 'TC-KITCHEN-01' });
+        void queueKot(createdTicket);
         setKotTickets(next);
         void realtimeRef.current?.sendKot(createdTicket);
         return createdTicket;
@@ -545,8 +546,11 @@ export const PosProvider = ({ children }) => {
                     updatedAt,
                 }
                 : k);
+            kotTicketsRef.current = next;
+            prevKotSnapshotRef.current = new Map(next.map((k) => [k.id, k.status]));
             posStorage.saveKots(next);
-            syncDb('kotTickets', next, { pair: settings.kotPairingCode || 'TC-KITCHEN-01' });
+            const updated = next.find((k) => k.id === kotId);
+            if (updated) void queueKot(updated);
             return next;
         });
         void realtimeRef.current?.sendStatusUpdate({
@@ -564,7 +568,8 @@ export const PosProvider = ({ children }) => {
             const next = prev.map((k) => k.id === kotId ? { ...k, billNo, updatedAt } : k);
             kotTicketsRef.current = next;
             posStorage.saveKots(next);
-            syncDb('kotTickets', next);
+            const updated = next.find((k) => k.id === kotId);
+            if (updated) void queueKot(updated);
             return next;
         });
     }, []);
@@ -701,7 +706,10 @@ export const PosProvider = ({ children }) => {
             setMenu(posStorage.loadMenu());
             setOrders(posStorage.loadOrders());
             setHeldOrders(posStorage.loadHeldOrders());
-            setKotTickets(posStorage.loadKots());
+            const restoredKots = posStorage.loadKots();
+            kotTicketsRef.current = restoredKots;
+            prevKotSnapshotRef.current = new Map(restoredKots.map((k) => [k.id, k.status]));
+            setKotTickets(restoredKots);
             void posApi.restoreBackup(raw).catch(() => {});
         }
         return res;
@@ -713,7 +721,10 @@ export const PosProvider = ({ children }) => {
         setMenu(posStorage.loadMenu());
         setOrders(posStorage.loadOrders());
         setHeldOrders(posStorage.loadHeldOrders());
-        setKotTickets(posStorage.loadKots());
+        const resetKots = posStorage.loadKots();
+        kotTicketsRef.current = resetKots;
+        prevKotSnapshotRef.current = new Map(resetKots.map((k) => [k.id, k.status]));
+        setKotTickets(resetKots);
         void posApi.resetDemo().catch(() => {});
     }, []);
     const value = useMemo(() => ({

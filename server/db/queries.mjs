@@ -171,6 +171,22 @@ export async function replaceKotTickets(list) {
   await writeBatch(statements);
 }
 
+/** Single KOT upsert: merge one ticket (new or updated) without touching others. */
+export async function upsertKotTicket(k) {
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO kot_tickets (id, kot_no, status, created_at, updated_at, data_json)
+    VALUES (?, ?, ?, ?, ?, ?)`,
+    args: [
+      k.id,
+      k.kotNo || '',
+      k.status || 'pending',
+      k.createdAt || new Date().toISOString(),
+      k.updatedAt || k.createdAt || new Date().toISOString(),
+      JSON.stringify(k),
+    ],
+  });
+}
+
 /* ------------------------------- bootstrap ------------------------------ */
 
 /** KOT tickets only (small payload for the live sync poll). */
