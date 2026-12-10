@@ -124,9 +124,9 @@ export default defineConfig({
             },
         }),
     ],
-    // Absolute base on Vercel so SPA deep links (e.g. /login) resolve assets correctly;
+    // Absolute base on Vercel/Netlify so SPA deep links (e.g. /login) resolve assets correctly;
     // relative base keeps Electron, Capacitor, & LAN access working.
-    base: process.env.VERCEL ? '/' : './',
+    base: (process.env.VERCEL || process.env.NETLIFY) ? '/' : './',
     define: {
         'import.meta.env.VITE_LOCAL_IP': JSON.stringify(primaryIp),
     },
