@@ -80,15 +80,23 @@ async function apiRequest(path, options = {}, base = API_BASE) {
 
 /**
  * Cloud-first request with a same-origin fallback: if the hosted server is
- * unreachable (network error only — never on a 401), retry against the
- * server this page was served from. Keeps the counter working if the
- * hosted backend has a short outage while opening the app locally.
+ * unreachable (network error only), OR the page itself is served by the
+ * hosted server, use the same-origin base so LAN/local runs keep working.
+ * This keeps the counter working during a hosted outage or while the page
+ * is opened from the local server.
  */
+function sameOriginBase() {
+  if (typeof window === 'undefined') return '';
+  const { origin } = window.location;
+  return origin === HOSTED_API_BASE ? '' : origin;
+}
+
 async function apiRequestWithFallback(path, options = {}) {
+  const firstBase = API_BASE === HOSTED_API_BASE && sameOriginBase() ? sameOriginBase() : API_BASE;
   try {
-    return await apiRequest(path, options);
+    return await apiRequest(path, options, firstBase);
   } catch (err) {
-    if (!err?.isNetworkError || !API_BASE) throw err;
+    if (!err?.isNetworkError || !firstBase) throw err;
     return apiRequest(path, options, '');
   }
 }

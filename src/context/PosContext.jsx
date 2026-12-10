@@ -20,6 +20,38 @@ export const PosProvider = ({ children }) => {
     const [syncStatus, setSyncStatus] = useState(() => getSyncStatus());
     const [kotConnectionState, setKotConnectionState] = useState('local-paired');
     const [kotConnectionDetail, setKotConnectionDetail] = useState('');
+    const kotTicketsRef = useRef(kotTickets);
+    kotTicketsRef.current = kotTickets;
+    const prevKotSnapshotRef = useRef(new Map(kotTickets.map((k) => [k.id, k.status])));
+    const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
+    soundEnabledRef.current = settings.kotSoundEnabled ?? true;
+    // Merge cloud tickets into the local list by id (newest updatedAt wins).
+    // Devices never wipe each other's tickets: a ticket only seen locally
+    // (e.g. sent while offline) stays on screen until the cloud confirms it.
+    const mergeKotTickets = useCallback((incoming) => {
+        if (!Array.isArray(incoming))
+            return [];
+        const byId = new Map();
+        for (const t of kotTicketsRef.current) {
+            if (t && typeof t.id === 'string')
+                byId.set(t.id, t);
+        }
+        for (const t of incoming) {
+            if (!t || typeof t !== 'object' || typeof t.id !== 'string')
+                continue;
+            const current = byId.get(t.id);
+            if (!current) {
+                byId.set(t.id, t);
+            }
+            else {
+                const incomingTime = Date.parse(t.updatedAt || t.createdAt || 0) || 0;
+                const currentTime = Date.parse(current.updatedAt || current.createdAt || 0) || 0;
+                if (incomingTime >= currentTime)
+                    byId.set(t.id, t);
+            }
+        }
+        return [...byId.values()].sort((a, b) => (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0));
+    }, []);
     const syncDb = useCallback((collection, data, params) => {
         void posApi.saveCollection(collection, data, params)
             .then(() => setDbStatus('connected'))
@@ -77,38 +109,6 @@ export const PosProvider = ({ children }) => {
     useEffect(() => {
         startSync();
         return subscribeSync(setSyncStatus);
-    }, []);
-    const kotTicketsRef = useRef(kotTickets);
-    kotTicketsRef.current = kotTickets;
-    const prevKotSnapshotRef = useRef(new Map(kotTickets.map((k) => [k.id, k.status])));
-    const soundEnabledRef = useRef(settings.kotSoundEnabled ?? true);
-    soundEnabledRef.current = settings.kotSoundEnabled ?? true;
-    // Merge cloud tickets into the local list by id (newest updatedAt wins).
-    // Devices never wipe each other's tickets: a ticket only seen locally
-    // (e.g. sent while offline) stays on screen until the cloud confirms it.
-    const mergeKotTickets = useCallback((incoming) => {
-        if (!Array.isArray(incoming))
-            return [];
-        const byId = new Map();
-        for (const t of kotTicketsRef.current) {
-            if (t && typeof t.id === 'string')
-                byId.set(t.id, t);
-        }
-        for (const t of incoming) {
-            if (!t || typeof t !== 'object' || typeof t.id !== 'string')
-                continue;
-            const current = byId.get(t.id);
-            if (!current) {
-                byId.set(t.id, t);
-            }
-            else {
-                const incomingTime = Date.parse(t.updatedAt || t.createdAt || 0) || 0;
-                const currentTime = Date.parse(current.updatedAt || current.createdAt || 0) || 0;
-                if (incomingTime >= currentTime)
-                    byId.set(t.id, t);
-            }
-        }
-        return [...byId.values()].sort((a, b) => (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0));
     }, []);
     const applyKotSync = useCallback((tickets) => {
         if (!Array.isArray(tickets))
