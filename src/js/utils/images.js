@@ -42,10 +42,19 @@ export function getCategoryImage(categoryName, categories) {
         return match.image;
     return DEFAULT_CAT_MAP.get(categoryName) ?? './images/categories/all.png';
 }
-export function getItemImage(item, categories) {
-    if (item.image && item.image.trim())
+/** Neutral picture for a product that has no image of its own. */
+export const PLACEHOLDER_ITEM_IMAGE = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+    '<rect width="200" height="200" fill="#f1f2f4"/>' +
+    '<circle cx="100" cy="100" r="46" fill="none" stroke="#c3c7cd" stroke-width="8"/>' +
+    '<circle cx="100" cy="100" r="24" fill="none" stroke="#c3c7cd" stroke-width="8"/>' +
+    '</svg>'
+)}`;
+/** Product image only. A product never borrows the image of its category. */
+export function getItemImage(item) {
+    if (item?.image && item.image.trim())
         return item.image;
-    return getCategoryImage(item.category, categories);
+    return PLACEHOLDER_ITEM_IMAGE;
 }
 /** Compress an uploaded image file cleanly to a small square JPEG/PNG data URL for localStorage safety. */
 export function compressImageFile(file, maxSize = 360) {

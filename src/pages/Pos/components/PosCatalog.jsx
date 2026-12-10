@@ -111,7 +111,7 @@ export const PosCatalog = memo(({ searchRef, search, onSearchChange, dietFilter,
 
     <div className="pos-catalog__grid-wrap">
       <div className="pos-catalog__grid">
-        {filteredMenu.map((item) => (<MenuTile key={item.id} item={item} qty={qtyByItemId.get(item.id) ?? 0} image={getItemImage(item, categories)} currencySymbol={currencySymbol} onSelectItem={onSelectItem}/>))}
+        {filteredMenu.map((item) => (<MenuTile key={item.id} item={item} qty={qtyByItemId.get(item.id) ?? 0} image={getItemImage(item)} currencySymbol={currencySymbol} onSelectItem={onSelectItem}/>))}
       </div>
     </div>
   </div>);

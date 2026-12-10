@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Card, Divider, Popconfirm, Space, Tag, Typography } from 'antd';
+import { Button, Card, Col, Divider, Popconfirm, Row, Space, Tag, Typography } from 'antd';
 import { CloudSyncOutlined, DatabaseOutlined, DownloadOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 /** SQLite database sync status & JSON export/import backup panel. */
 export const BackupRestoreCard = ({ fileInputRef, restoring = false, dbStatus = 'connected', onSyncDb, onExportBackup, onImportFile, onResetDemo, }) => (<Card title={<Space>
@@ -14,13 +14,18 @@ export const BackupRestoreCard = ({ fileInputRef, restoring = false, dbStatus = 
         All bills, menu items and staff accounts live in one SQLite file — <code>data/temptcafe.db</code>. Bills taken offline sync automatically.
       </Typography.Text>
 
-      <Button block icon={<CloudSyncOutlined />} loading={dbStatus === 'syncing'} onClick={onSyncDb}>
-        Sync with Database
-      </Button>
-
-      <Button block type="primary" icon={<DownloadOutlined />} onClick={onExportBackup}>
-        Download Full Backup (.json)
-      </Button>
+      <Row gutter={[8, 8]}>
+        <Col xs={24} sm={12}>
+          <Button block icon={<CloudSyncOutlined />} loading={dbStatus === 'syncing'} onClick={onSyncDb}>
+            Sync with Database
+          </Button>
+        </Col>
+        <Col xs={24} sm={12}>
+          <Button block type="primary" icon={<DownloadOutlined />} onClick={onExportBackup}>
+            Download Backup (.json)
+          </Button>
+        </Col>
+      </Row>
 
       <Button block icon={<UploadOutlined />} loading={restoring} onClick={() => fileInputRef.current?.click()}>
         Restore From Backup (.json)

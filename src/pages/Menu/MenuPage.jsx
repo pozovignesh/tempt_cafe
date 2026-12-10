@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Button, Card, Form, Popconfirm, Space, Switch, Tabs, Tag, Tooltip, message, } from 'antd';
-import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, DeleteOutlined, EditOutlined, MinusOutlined, PlusOutlined, } from '@ant-design/icons';
+import { ArrowDownOutlined, ArrowUpOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined, EditOutlined, MinusOutlined, PlusOutlined, } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { usePos } from '../../context/PosContext.jsx';
 import { createId, formatCurrency } from '../../js/utils/billing.js';
@@ -94,7 +94,8 @@ export const MenuPage = () => {
                 return true;
             return (m.name.toLowerCase().includes(q) ||
                 m.category.toLowerCase().includes(q));
-        });
+        })
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     }, [menu, search, catFilter, dietFilter, stockFilter]);
     const categoryNames = useMemo(() => Array.from(new Set([...categories.map((c) => c.name), ...menu.map((m) => m.category)])), [categories, menu]);
     const openAddProduct = () => {
@@ -106,13 +107,24 @@ export const MenuPage = () => {
         setEditingProduct(item);
         productForm.setFieldsValue({
             ...item,
-            image: getItemImage(item, categories),
+            image: item.image || '',
             trackStock: Boolean(item.trackStock),
             stockQty: item.stockQty ?? 0,
             lowStockAlert: item.lowStockAlert ?? 5,
         });
         setProductModalOpen(true);
     };
+    const handleDeleteProduct = (item) => {
+        deleteMenuItem(item.id);
+        message.success('Product deleted');
+    };
+    const resetFilters = () => {
+        setSearch('');
+        setCatFilter('All');
+        setDietFilter('all');
+        setStockFilter('all');
+    };
+    const isProductFiltered = Boolean(search.trim()) || catFilter !== 'All' || dietFilter !== 'all' || stockFilter !== 'all';
     const handleDuplicateProduct = (item) => {
         addMenuItem({
             ...item,
@@ -276,7 +288,7 @@ export const MenuPage = () => {
             dataIndex: 'name',
             key: 'name',
             render: (name, rec) => (<Space size={10}>
-          <img src={getItemImage(rec, categories)} alt={name} className="master-thumb"/>
+          <img src={getItemImage(rec)} alt={name} className="master-thumb"/>
           <div>
             <Space size={4}>
               <strong>{name}</strong>
@@ -364,7 +376,7 @@ export const MenuPage = () => {
             dataIndex: 'name',
             key: 'name',
             render: (name, rec) => (<Space size={10}>
-          <img src={rec.image} alt={name} className="master-thumb"/>
+          <img src={getItemImage(rec)} alt={name} className="master-thumb"/>
           <div>
             <strong>{name}</strong>
             <div className="master-meta">
@@ -408,9 +420,33 @@ export const MenuPage = () => {
         },
     ];
     return (<div className="page-scroll">
-      <MenuStatsRow total={masterStats.total} activeCount={masterStats.activeCount} lowOrOutCount={masterStats.lowCount + masterStats.outCount} avgMargin={masterStats.avgMargin}/>
+      <div className="orders">
+        <div className="orders__head">
+          <div>
+            <h2 className="orders__title">
+              {activeMasterTab === 'products' ? 'Product Master' : 'Category Master'}
+            </h2>
+            <p className="orders__sub">
+              {activeMasterTab === 'products'
+            ? `${menu.length} product${menu.length === 1 ? '' : 's'} in ${categories.length} categor${categories.length === 1 ? 'y' : 'ies'}`
+            : `${categories.length} categor${categories.length === 1 ? 'y' : 'ies'} in this menu`}
+            </p>
+          </div>
+          <Space wrap size={8}>
+            {activeMasterTab === 'products' && (<Button icon={<DownloadOutlined />} onClick={handleExportProductsCsv}>
+                Export CSV
+              </Button>)}
+            {activeMasterTab === 'products' ? (<Button type="primary" icon={<PlusOutlined />} onClick={openAddProduct}>
+                Add Product
+              </Button>) : (<Button type="primary" icon={<PlusOutlined />} onClick={openAddCategory}>
+                Add Category
+              </Button>)}
+          </Space>
+        </div>
 
-      <Card>
+        {activeMasterTab === 'products' && (<MenuStatsRow total={masterStats.total} activeCount={masterStats.activeCount} lowOrOutCount={masterStats.lowCount + masterStats.outCount} avgMargin={masterStats.avgMargin}/>)}
+
+        <Card className="orders-card" variant="borderless">
         <Tabs activeKey={activeMasterTab} onChange={(k) => setActiveMasterTab(k)} items={[
             {
                 key: 'products',
@@ -428,15 +464,16 @@ export const MenuPage = () => {
                         bulkDeleteMenu(selectedRowKeys);
                         setSelectedRowKeys([]);
                         message.success('Selected products deleted');
-                    }} onExportCsv={handleExportProductsCsv} onOpenAddProduct={openAddProduct} columns={productColumns} filteredProducts={filteredProducts}/>),
+                    }} columns={productColumns} filteredProducts={filteredProducts} total={menu.length} currencySymbol={sym} isFiltered={isProductFiltered} onResetFilters={resetFilters} onEditProduct={openEditProduct} onDeleteProduct={handleDeleteProduct}/>),
             },
             {
                 key: 'categories',
                 label: `Categories (${categories.length})`,
-                children: (<CategoriesMasterTab categories={categories} columns={categoryColumns} onOpenAddCategory={openAddCategory}/>),
+                children: (<CategoriesMasterTab categories={categories} columns={categoryColumns}/>),
             },
         ]}/>
-      </Card>
+        </Card>
+      </div>
 
       <ProductFormModal open={productModalOpen} editingProduct={editingProduct} form={productForm} currencySymbol={sym} categoryNames={categoryNames} uploadingImage={uploadingProductImg} imageInputRef={productImgInputRef} onImageUpload={handleProductImageUpload} onCancel={() => setProductModalOpen(false)} onSave={handleSaveProduct}/>
 

@@ -136,7 +136,7 @@
 .ap-nav__logo {
   width: 30px;
   height: 30px;
-  border-radius: 7px;
+  border-radius: 3px;
   object-fit: cover;
 }
 
@@ -161,7 +161,7 @@
 .ap-nav__signin {
   height: 36px;
   padding: 0 18px;
-  border-radius: 980px;
+  border-radius: 6px;
   border: 0;
   background: #32CD32;
   color: #09090b;
@@ -262,7 +262,7 @@
 .ap-seg {
   margin: 28px auto 0;
   padding: 5px;
-  border-radius: 980px;
+  border-radius: 6px;
   background: #f5f5f7;
   border: 1px solid #e5e5ea;
   display: inline-flex;
@@ -274,7 +274,7 @@
 .ap-seg__btn {
   height: 38px;
   padding: 0 18px;
-  border-radius: 980px;
+  border-radius: 6px;
   border: 0;
   background: transparent;
   color: #6e6e73;
@@ -301,7 +301,7 @@
   max-width: 1024px;
   margin: 0 auto;
   padding: 36px;
-  border-radius: 24px;
+  border-radius: 6px;
   background: #f5f5f7;
   border: 1px solid #e5e5ea;
   text-align: left;
@@ -336,7 +336,7 @@
 
 .ap-platform-card {
   padding: 22px;
-  border-radius: 16px;
+  border-radius: 5px;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.05);
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
@@ -459,7 +459,7 @@
 
 .ap-orb {
   position: absolute;
-  border-radius: 999px;
+  border-radius: 6px;
   filter: blur(60px);
 
   &--one {
@@ -494,7 +494,7 @@
 .ap-hero__kicker {
   margin: 0 0 14px;
   padding: 5px 14px;
-  border-radius: 980px;
+  border-radius: 6px;
   background: rgba(50, 205, 50, 0.12);
   border: 1px solid rgba(50, 205, 50, 0.35);
   font-size: 13px;
@@ -545,7 +545,7 @@
   overflow: hidden;
   height: 44px;
   padding: 0 24px;
-  border-radius: 980px;
+  border-radius: 6px;
   border: 0;
   font-size: 15px;
   font-weight: 600;
@@ -635,7 +635,7 @@
   left: 50%;
   width: 720px;
   height: 360px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: radial-gradient(circle, rgba(50, 205, 50, 0.14) 0%, rgba(255, 255, 255, 0.06) 45%, transparent 72%);
   filter: blur(45px);
   pointer-events: none;
@@ -694,7 +694,7 @@
 .ap-sector-item {
   text-align: left;
   padding: 22px 20px;
-  border-radius: 18px;
+  border-radius: 5px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(8px);
@@ -745,7 +745,7 @@
   overflow: hidden;
   min-height: 360px;
   padding: 56px 36px;
-  border-radius: 20px;
+  border-radius: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -800,7 +800,7 @@
   width: 56px;
   height: 56px;
   margin-bottom: 18px;
-  border-radius: 16px;
+  border-radius: 5px;
   font-size: 24px;
   display: inline-flex;
   align-items: center;
@@ -878,7 +878,7 @@
 
 .ap-step {
   padding: 34px 24px;
-  border-radius: 20px;
+  border-radius: 6px;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   text-align: center;
@@ -909,7 +909,7 @@
   width: 36px;
   height: 36px;
   margin: 0 auto;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #32CD32;
   color: #09090b;
   font-size: 14px;
@@ -935,7 +935,7 @@
   left: 50%;
   width: 680px;
   height: 320px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
   filter: blur(50px);
   pointer-events: none;
@@ -1142,7 +1142,7 @@
 .mono-brand__logo {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 3px;
   object-fit: cover;
   border: 1px solid #d2d2d7;
   background: #ffffff;
@@ -1165,7 +1165,7 @@
   height: 38px;
   font-family: inherit;
   padding: 0 18px;
-  border-radius: 980px;
+  border-radius: 6px;
   border: 0;
   background: #1d1d1f;
   color: #f5f5f7;
@@ -1185,7 +1185,7 @@
   height: 38px;
   font-family: inherit;
   padding: 0 16px;
-  border-radius: 980px;
+  border-radius: 6px;
   border: 1px solid #d2d2d7;
   background: #ffffff;
   color: #1d1d1f;
@@ -1255,7 +1255,7 @@
   text-align: left;
   width: 100%;
   padding: 22px;
-  border-radius: 18px;
+  border-radius: 5px;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   color: #1d1d1f;
@@ -1288,7 +1288,7 @@
 .company-card__logo {
   width: 46px;
   height: 46px;
-  border-radius: 12px;
+  border-radius: 4px;
   object-fit: cover;
   background: #f5f5f7;
   border: 1px solid #e5e5ea;
@@ -1344,7 +1344,7 @@
     content: '';
     width: 7px;
     height: 7px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: #32CD32;
     box-shadow: 0 0 0 3px rgba(50, 205, 50, 0.2);
   }

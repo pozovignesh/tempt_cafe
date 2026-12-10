@@ -184,9 +184,9 @@ export const SalesDashboardPage = () => {
                     <Tooltip
                       cursor={{ fill: 'rgba(0,0,0,0.03)' }}
                       formatter={(value) => [formatCurrency(value, currency), 'Revenue']}
-                      contentStyle={{ borderRadius: 12, border: '1px solid var(--border-color)', fontSize: 12 }}
+                      contentStyle={{ borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 12 }}
                     />
-                    <Bar dataKey="revenue" fill="var(--accent)" radius={[10, 10, 4, 4]} maxBarSize={54} />
+                    <Bar dataKey="revenue" fill="var(--accent)" radius={[4, 4, 2, 2]} maxBarSize={54} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

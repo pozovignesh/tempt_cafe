@@ -92,7 +92,8 @@ export const PosPage = () => {
                 return true;
             return (item.name.toLowerCase().includes(q) ||
                 item.category.toLowerCase().includes(q));
-        });
+        })
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     }, [menu, activeCategoryNames, deferredSearch, selectedCategory, dietFilter]);
     const qtyByItemId = useMemo(() => {
         const map = new Map();

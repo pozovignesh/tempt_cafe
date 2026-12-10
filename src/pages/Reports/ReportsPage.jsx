@@ -185,10 +185,26 @@ export const ReportsPage = () => {
         },
     ];
     return (<div className="page-scroll">
-      <div className="report-toolbar">
-        <div className="scroll-x-wrap">
+      <div className="orders">
+        <div className="orders__head">
+          <div>
+            <h2 className="orders__title">Reports</h2>
+            <p className="orders__sub">{presetLabel}</p>
+          </div>
           <Space wrap size={8}>
-            <Segmented value={preset} onChange={(v) => setPreset(v)} options={[
+            <Button icon={<DownloadOutlined />} onClick={handleExportReportCsv}>
+              Export CSV
+            </Button>
+            <Button type="primary" icon={<PrinterOutlined />} onClick={() => setZReportOpen(true)}>
+              Day-Close Z-Report
+            </Button>
+          </Space>
+        </div>
+
+        <div className="report-toolbar">
+          <div className="scroll-x-wrap">
+            <Space wrap size={8}>
+              <Segmented value={preset} onChange={(v) => setPreset(v)} options={[
             { label: 'Today', value: 'today' },
             { label: 'Yesterday', value: 'yesterday' },
             { label: '7 Days', value: '7d' },
@@ -197,22 +213,16 @@ export const ReportsPage = () => {
             { label: 'Custom', value: 'custom' },
         ]}/>
             {preset === 'custom' && (<DatePicker.RangePicker value={customRange} onChange={(vals) => setCustomRange(vals)}/>)}
-          </Space>
-        </div>
-
-        <Space wrap size={8}>
-          <Button icon={<DownloadOutlined />} onClick={handleExportReportCsv}>
-            Export CSV
-          </Button>
-          <Button type="primary" icon={<PrinterOutlined />} onClick={() => setZReportOpen(true)}>
-            Day-Close Z-Report
-          </Button>
-        </Space>
+                  </Space>
+      </div>
       </div>
 
       <ReportKpiRow report={report} currencySymbol={sym}/>
 
-      <Card>
+      <Card className="orders-card" variant="borderless">
+        <div className="orders__count">
+          <span>Showing {report.paidCount} paid bills in this period</span>
+        </div>
         <Tabs items={[
             {
                 key: 'overview',
@@ -249,5 +259,6 @@ export const ReportsPage = () => {
       </Card>
 
       <ZReportModal open={zReportOpen} shopName={settings.shopName} presetLabel={presetLabel} currencySymbol={sym} report={report} onClose={() => setZReportOpen(false)}/>
+  </div>
     </div>);
 };

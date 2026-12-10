@@ -67,6 +67,13 @@ export const SettingsPage = () => {
     };
     return (<div className="page-scroll">
       {restoring && <Loader variant="fullscreen" label="Restoring backup..."/>}
+      <div className="orders">
+        <div className="orders__head">
+          <div>
+            <h2 className="orders__title">Settings</h2>
+            <p className="orders__sub">Shop profile, theme, catalog layout, staff and backup</p>
+          </div>
+        </div>
       <Row gutter={[14, 14]}>
         <Col xs={24}>
           <ThemeSettingsCard currentTheme={currentTheme} onApplyPreset={(preset) => {
@@ -110,5 +117,6 @@ export const SettingsPage = () => {
           <StaffUsersCard />
         </Col>
       </Row>
+      </div>
     </div>);
 };
