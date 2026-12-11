@@ -2,12 +2,17 @@
   command = "npm run build"
   publish = "dist"
 
+# The API lives on the alwaysdata server. Never let the SPA fallback answer an
+# /api call with HTML: answer 404 so the app falls back to the real server.
+[[redirects]]
+  from = "/api/*"
+  to = "/index.html"
+  status = 404
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
-  force = true
-  conditions = { Role = [""] }
 
 [build.environment]
   NODE_VERSION = "20"

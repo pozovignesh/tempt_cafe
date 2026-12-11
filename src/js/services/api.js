@@ -69,6 +69,17 @@ async function apiRequest(path, options = {}, base = API_BASE) {
     throw error;
   }
 
+  // A static host (Netlify/Vercel) answers unknown /api paths with the SPA
+  // HTML page and a 200. Treat that as "API not here" so the caller can fall
+  // back instead of silently dropping a KOT.
+  const contentType = res.headers.get('content-type') || '';
+  if (path.startsWith('/api/') && !contentType.includes('application/json')) {
+    const error = new Error('TemptCafe API is not available on this host.');
+    error.status = res.status === 200 ? 404 : res.status;
+    error.isNotApi = true;
+    throw error;
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const error = new Error(data.error || `Request failed (${res.status})`);
@@ -92,13 +103,26 @@ function sameOriginBase() {
 }
 
 async function apiRequestWithFallback(path, options = {}) {
-  const firstBase = API_BASE === HOSTED_API_BASE && sameOriginBase() ? sameOriginBase() : API_BASE;
+  // Cloud first, so a ticket sent on any device reaches every device.
   try {
-    return await apiRequest(path, options, firstBase);
+    return await apiRequest(path, options, API_BASE);
   } catch (err) {
-    if (!err?.isNetworkError || !firstBase) throw err;
-    return apiRequest(path, options, '');
+    // Use the page's own origin when the hosted API is unreachable, not
+    // deployed yet (404/405), or answered by a static host (isNotApi).
+    const localBase = sameOriginBase();
+    const canFallback = Boolean(localBase)
+      && localBase !== API_BASE
+      && (err?.isNetworkError
+        || err?.status === 502
+        || err?.status === 503);
+    if (!canFallback) throw err;
+    return apiRequest(path, options, localBase);
   }
+}
+
+/** True when the server does not have this route (older deploy). */
+function isMissingEndpoint(err) {
+  return Boolean(err?.isNotApi) || err?.status === 404 || err?.status === 405;
 }
 
 export const authApi = {
@@ -155,17 +179,44 @@ export const posApi = {
     return apiRequest('/api/bootstrap');
   },
   /** KOT tickets only — small payload for the live sync fallback. */
-  kotTickets() {
-    return apiRequestWithFallback('/api/kot/tickets');
+  async kotTickets() {
+    try {
+      return await apiRequestWithFallback('/api/kot/tickets');
+    } catch (err) {
+      if (!isMissingEndpoint(err)) throw err;
+      // Older hosted backend without the light KOT endpoint: the bootstrap
+      // payload still carries the full ticket list.
+      const data = await apiRequest('/api/bootstrap');
+      return {
+        tickets: Array.isArray(data?.kotTickets) ? data.kotTickets : [],
+        legacy: true,
+      };
+    }
   },
   /** One KOT upsert (new ticket or status change), idempotent by ticket id. */
-  saveKotTicket(ticket, params) {
+  async saveKotTicket(ticket, params) {
     const query = params && Object.keys(params).length
       ? `?${new URLSearchParams(params).toString()}`
       : '';
-    return apiRequestWithFallback(`/api/kot/tickets/${encodeURIComponent(ticket.id)}${query}`, {
+    try {
+      return await apiRequestWithFallback(`/api/kot/tickets/${encodeURIComponent(ticket.id)}${query}`, {
+        method: 'PUT',
+        body: JSON.stringify({ data: ticket }),
+      });
+    } catch (err) {
+      if (!isMissingEndpoint(err)) throw err;
+      // The server runs an older version: let the caller save the whole list.
+      const error = new Error('KOT endpoint is missing on the server (old deploy)');
+      error.needsKotListSave = true;
+      error.status = err.status;
+      throw error;
+    }
+  },
+  /** Full-list KOT save for servers without the single-ticket endpoint. */
+  saveKotList(tickets) {
+    return apiRequest('/api/state/kotTickets', {
       method: 'PUT',
-      body: JSON.stringify({ data: ticket }),
+      body: JSON.stringify({ data: tickets }),
     });
   },
   /** Idempotent single-bill upsert used by the offline queue. */

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { posApi, kotEventsUrl, getStoredAuthToken } from '../js/services/api.js';
 import { posStorage } from '../js/services/storage.js';
 import { KotRealtimeClient, playKotChime, playKotChimeKitchen, } from '../js/services/kotRealtime.js';
-import { getSyncStatus, queueKot, queueOrder, startSync, subscribeSync } from '../js/services/syncEngine.js';
+import { getSyncStatus, queueKot, queueOrder, setKotListProvider, startSync, subscribeSync, } from '../js/services/syncEngine.js';
 import { calculateBillTotals, createId, generateBillNo, generateKotNo, roundMoney, } from '../js/utils/billing.js';
 import { useAuth } from './AuthContext.jsx';
 const PosContext = createContext(null);
@@ -51,6 +51,11 @@ export const PosProvider = ({ children }) => {
             }
         }
         return [...byId.values()].sort((a, b) => (Date.parse(b.createdAt || 0) || 0) - (Date.parse(a.createdAt || 0) || 0));
+    }, []);
+    // Old hosted builds have no single-ticket endpoint; they get the whole list.
+    useEffect(() => {
+        setKotListProvider(() => kotTicketsRef.current);
+        return () => setKotListProvider(null);
     }, []);
     const syncDb = useCallback((collection, data, params) => {
         void posApi.saveCollection(collection, data, params)
@@ -229,6 +234,8 @@ export const PosProvider = ({ children }) => {
     useEffect(() => {
         const pair = (settings.kotPairingCode || 'TC-KITCHEN-01').trim().toUpperCase();
         let stopped = false;
+        // Old server without the light endpoint: poll slower, the payload is big.
+        let legacyPoll = false;
         let es = null;
         let pollTimer = 0;
         let reconnectTimer = 0;
@@ -240,6 +247,7 @@ export const PosProvider = ({ children }) => {
                 const data = await posApi.kotTickets();
                 if (!data || !Array.isArray(data.tickets))
                     return;
+                legacyPoll = Boolean(data.legacy);
                 applyKotSync(data.tickets);
             }
             catch {
@@ -255,7 +263,7 @@ export const PosProvider = ({ children }) => {
                 if (!document.hidden)
                     await syncKot();
                 schedulePoll();
-            }, connected ? 8000 : 4000);
+            }, legacyPoll ? 15000 : connected ? 8000 : 4000);
         };
 
         const connect = () => {

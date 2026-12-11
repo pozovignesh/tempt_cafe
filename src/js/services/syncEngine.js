@@ -14,6 +14,9 @@ const RETRY_MIN_MS = 3000;
 const RETRY_MAX_MS = 60000;
 
 const listeners = new Set();
+// PosContext registers a getter for the current KOT list. It is only used when
+// the hosted server is an older build without the single-ticket endpoint.
+let kotListProvider = null;
 let retryDelay = RETRY_MIN_MS;
 let retryTimer = null;
 let started = false;
@@ -66,6 +69,11 @@ function scheduleRetry() {
 }
 
 /** Push every queued bill and KOT ticket to the server, one idempotent PUT each. */
+/** Register the live KOT list getter (returns the current merged tickets). */
+export function setKotListProvider(provider) {
+  kotListProvider = typeof provider === 'function' ? provider : null;
+}
+
 export async function flushQueue() {
   if (flushing) return 0;
   if (!status.online) {
@@ -108,6 +116,21 @@ export async function flushQueue() {
           await deletePendingKot(ticket.id);
           synced += 1;
         } catch (err) {
+          if (err?.needsKotListSave) {
+            // Old server: push the whole list once, then clear every queued KOT.
+            const list = kotListProvider ? kotListProvider() : null;
+            try {
+              if (!Array.isArray(list) || list.length === 0) throw err;
+              await posApi.saveKotList(list);
+              for (const queued of pendingKots) await deletePendingKot(queued.id);
+              synced += pendingKots.length;
+              break;
+            } catch (listErr) {
+              failed = true;
+              setStatus({ error: listErr?.message || 'Sync failed' });
+              break;
+            }
+          }
           failed = true;
           setStatus({ error: err?.message || 'Sync failed' });
         }
