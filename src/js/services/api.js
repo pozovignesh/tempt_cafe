@@ -12,10 +12,13 @@ function resolveApiBase() {
     .trim()
     .replace(/\/+$/, '');
   if (fromEnv) return fromEnv;
-  // Cloud-first: every device (this PC, LAN phone, or a phone 500 km away)
-  // talks to the same hosted server, so a KOT sent anywhere shows everywhere.
-  // For local development against a local server, build/run with
-  // VITE_API_BASE=http://localhost:4000 instead.
+  // Cloud-first build: every deployed device (this PC, a LAN phone, or a phone
+  // 500 km away) talks to the same hosted server, so a KOT sent anywhere shows
+  // everywhere.
+  // Local dev (`npm run dev`) instead uses the page's own origin, so the Vite
+  // proxy reaches the local server on 127.0.0.1:4000 and the login token and
+  // the data both come from that same server.
+  if (import.meta.env.DEV) return '';
   return HOSTED_API_BASE;
 }
 
@@ -212,11 +215,32 @@ export const posApi = {
       throw error;
     }
   },
-  /** Full-list KOT save for servers without the single-ticket endpoint. */
-  saveKotList(tickets) {
+  /**
+   * Full-list KOT save for servers without the single-ticket endpoint.
+   * That server replaces the whole list, so merge with the copy on the server
+   * first. A device with an older list must never delete a ticket that another
+   * device (maybe 500 km away) just sent. Newest updatedAt wins per ticket id.
+   */
+  async saveKotList(tickets) {
+    const local = Array.isArray(tickets) ? tickets : [];
+    // If the server copy cannot be read, do not write: a blind write could
+    // wipe other devices' tickets. The caller retries from the offline queue.
+    const data = await apiRequest('/api/bootstrap');
+    const serverList = Array.isArray(data?.kotTickets) ? data.kotTickets : [];
+    const timeOf = (t) => Date.parse(t?.updatedAt || t?.createdAt || 0) || 0;
+    const byId = new Map();
+    for (const t of serverList) {
+      if (t && typeof t.id === 'string') byId.set(t.id, t);
+    }
+    for (const t of local) {
+      if (!t || typeof t !== 'object' || typeof t.id !== 'string') continue;
+      const current = byId.get(t.id);
+      if (!current || timeOf(t) >= timeOf(current)) byId.set(t.id, t);
+    }
+    const merged = [...byId.values()].sort((a, b) => timeOf(b) - timeOf(a));
     return apiRequest('/api/state/kotTickets', {
       method: 'PUT',
-      body: JSON.stringify({ data: tickets }),
+      body: JSON.stringify({ data: merged }),
     });
   },
   /** Idempotent single-bill upsert used by the offline queue. */
